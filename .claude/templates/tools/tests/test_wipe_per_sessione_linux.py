@@ -121,6 +121,10 @@ class WipePerSessione(unittest.TestCase):
         cartella(self.tmpr / '-home-u-p' / A)
         cartella(self.tmpr / '-home-u-p' / B, VECCHIO)
         scrivi(self.tmpr / '-home-u-p' / 'altro.txt', 'v', VECCHIO)
+        # nome esadecimale di oggi: la protezione passa dall'id di sessione
+        cartella(self.tmpr / '0123456789abcdef' / A)
+        cartella(self.tmpr / '0123456789abcdef' / B, VECCHIO)
+        cartella(self.tmpr / 'bundled-skills' / 'una', VECCHIO)
         scrivi(self.mcpr / '-home-u-p' / 'mcp-logs-x' / 'vecchio.txt', 'v', VECCHIO)
         scrivi(self.mcpr / '-home-u-z' / 'mcp-logs-y' / 'vecchio.txt', 'v', VECCHIO)
         # il processo vivo finto, poi il suo file di sessione e i file recenti
@@ -171,6 +175,9 @@ class WipePerSessione(unittest.TestCase):
         self.assertNotIn('richiesta di B', h)
         self.assertTrue((self.tmpr / '-home-u-p' / A).exists())
         self.assertFalse((self.tmpr / '-home-u-p' / B).exists() or (self.tmpr / '-home-u-p' / 'altro.txt').exists())
+        self.assertTrue((self.tmpr / '0123456789abcdef' / A).exists(), log)
+        self.assertFalse((self.tmpr / '0123456789abcdef' / B).exists(), log)
+        self.assertTrue((self.tmpr / 'bundled-skills' / 'una').exists())
         self.assertTrue((self.mcpr / '-home-u-p' / 'mcp-logs-x' / 'nuovo.txt').exists())
         self.assertFalse((self.mcpr / '-home-u-p' / 'mcp-logs-x' / 'vecchio.txt').exists())
         self.assertFalse((self.mcpr / '-home-u-z').exists())
@@ -248,6 +255,8 @@ class WipePerSessione(unittest.TestCase):
         ora = '{"type":"queue-operation","timestamp":"%s"}' % time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
         scrivi(W / 'projects' / slug / (E + '.jsonl'), ora, dopo)
         cartella(self.tmpr / slug / 'sessione-recente', dopo)
+        cartella(self.tmpr / 'fedcba9876543210' / E, dopo)
+        cartella(self.tmpr / 'fedcba9876543210' / F, VECCHIO)
         scrivi(X / 'projects' / '-altro' / (G + '.jsonl'), ora, dopo)
         self.installa(W)
         self.installa(X)
@@ -257,6 +266,8 @@ class WipePerSessione(unittest.TestCase):
         self.assertFalse((W / 'projects' / slug / (F + '.jsonl')).exists(), logw)
         self.assertTrue((self.tmpr / slug / 'sessione-recente').exists(), logw)
         self.assertFalse((self.tmpr / slug / 'vecchia-sessione').exists(), logw)
+        self.assertTrue((self.tmpr / 'fedcba9876543210' / E).exists(), logw)
+        self.assertFalse((self.tmpr / 'fedcba9876543210' / F).exists(), logw)
         self.assertFalse((X / 'projects' / '-altro' / (G + '.jsonl')).exists(), logx)
         self.assertIn('Rimossi per categoria: ', logw)
 

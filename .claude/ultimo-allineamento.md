@@ -2,17 +2,25 @@
 
 <!-- generato da allinea-dal-template.py -->
 
-Commit a monte: `2ba5943c0fcb1d4cce94285e209e160974eb6767`. File interessati dalla passata: 7. Commit e push del progetto restano manuali.
+Commit a monte: `a48bc420d80aa54497f73082b37079d23b8b54d5`. File interessati dalla passata: 15. Commit e push del progetto restano manuali.
 
 | Esito | File |
 |---|---|
-| NUOVO | `.claude/skills/analisi-codice/SKILL.md` |
-| VECCHIO | `.claude/skills/gate-pacchetti/SKILL.md` |
-| VECCHIO | `.claude/skills/init-project-system/SKILL.md` |
-| VECCHIO | `.claude/templates/tools/allinea-dal-template.py` |
-| VECCHIO | `.claude/templates/tools/stato-template.py` |
-| VECCHIO | `.claude/templates/tools/tests/test_gate_dovuto.py` |
-| VECCHIO | `.claude/templates/tools/verifica-pacchetti.py` |
+| VECCHIO | `.claude/rules/artefatti-temporanei.md` |
+| VECCHIO | `.claude/skills/analisi-codice/SKILL.md` |
+| VECCHIO | `.claude/skills/progetti-su-vm/RIFERIMENTO.md` |
+| VECCHIO | `.claude/templates/agenti-terminale/tools/Installa-Claude.ps1` |
+| VECCHIO | `.claude/templates/agenti-terminale/tools/merge-claude-settings.js` |
+| VECCHIO | `.claude/templates/analisi-codice/README.md` |
+| VECCHIO | `.claude/templates/analisi-codice/tools/dove-usato.py` |
+| VECCHIO | `.claude/templates/analisi-codice/tools/ricerca.py` |
+| VECCHIO | `.claude/templates/settings.json` |
+| NUOVO | `.claude/templates/tools/pulisci-scratchpad.py` |
+| VECCHIO | `.claude/templates/tools/session-end-wipe.ps1` |
+| VECCHIO | `.claude/templates/tools/session-end-wipe.sh` |
+| VECCHIO | `.claude/templates/tools/stato-magazzino.ps1` |
+| VECCHIO | `.claude/templates/tools/tests/test-wipe-per-sessione.ps1` |
+| VECCHIO | `.claude/templates/tools/tests/test_wipe_per_sessione_linux.py` |
 
 Conflitti ancora da risolvere: 0.
 

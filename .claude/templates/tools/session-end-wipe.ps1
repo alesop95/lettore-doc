@@ -704,14 +704,23 @@ if (-not $SoloTemporanei -and (Test-Path -LiteralPath $mcpCache) -and -not (Test
 # Claude Code tiene qui scratchpad e output dei task, uno slug per progetto e una
 # sottocartella per sessione. La radice e' condivisa fra tutti gli account della stessa
 # utenza Windows, ed e' per questo che l'insieme delle sessioni protette si calcola su
-# tutti gli account e non solo su questo. Si toccano solo le cartelle che sembrano slug
-# di progetto (regex '^[A-Za-z]--'), cosi' da non toccare 'bundled-skills' e simili.
+# tutti gli account e non solo su questo. Si toccano solo le cartelle di progetto, cosi'
+# da non toccare 'bundled-skills' e simili: lo slug di un percorso con lettera di disco
+# ('E--...'), quello di un percorso UNC ('--server-...'), e dal 2026 il nome di 16 cifre
+# esadecimali con cui Claude Code le nomina oggi. Fino al 2026-11-30 il filtro conosceva
+# solo la prima forma e saltava le altre senza dirlo: 28 cartelle esadecimali e 226 MB
+# accumulati dal 2026-08-11 sulla postazione (nota da export-dataset-analisi).
 # Nella cartella di un progetto di un processo vivo senza file di sessione si conserva
 # anche cio' che e' stato scritto dopo il suo avvio, perche' il nome della sua sessione non
-# si conosce.
+# si conosce. Da un nome esadecimale il progetto non si ricava: li' le sottocartelle si
+# decidono per id di sessione, e se c'e' un processo vivo di sessione ignota si conserva
+# anche cio' che e' stato scritto dopo l'avvio del processo vivo piu' vecchio.
+$script:filtroScratch = '^([A-Za-z]--|--)|^[0-9a-f]{16}$'
 if (Test-Path -LiteralPath $tmpRoot) {
-  foreach ($slugDir in @(Get-ChildItem -LiteralPath $tmpRoot -Directory | Where-Object { ($_.Name -match '^[A-Za-z]--') -and -not (Test-Keep $_.Name) })) {
-    $avvioSlug = Get-AvvioSlug $slugDir.Name -Comune
+  foreach ($slugDir in @(Get-ChildItem -LiteralPath $tmpRoot -Directory | Where-Object { ($_.Name -match $script:filtroScratch) -and -not (Test-Keep $_.Name) })) {
+    $avvioSlug = if ($slugDir.Name -match '^[0-9a-f]{16}$') {
+      if ($script:protezione -and @($script:protezione.Incerti).Count) { $script:protezione.PrimoAvvio } else { $null }
+    } else { Get-AvvioSlug $slugDir.Name -Comune }
     if (-not $avvioSlug -or -not $script:protezione) { Clear-Mista $slugDir.FullName; continue }
     $tenuti = 0
     foreach ($f in @(Get-ChildItem -LiteralPath $slugDir.FullName -Force)) {

@@ -12,6 +12,8 @@ Il metodo è nato il 2026-11-26 in un progetto istanziato che analizza un'istanz
 
 Quando l'analisi scopre un oggetto, cioè un campo, un metodo, un gruppo, una regola di accesso, una vista, si cerca subito dove altro è usato in tutto il sistema, e lo si descrive su due piani. Il piano tecnico dice modulo, file, riga, commit che l'ha introdotta e meccanismo che la esegue. Il piano operativo dice che cosa vede o può fare chi usa il sistema. Ogni affermazione sul codice porta il link a file e riga al commit registrato, e ogni difetto porta il commit che l'ha introdotto, ricavato con `git blame` e non dedotto dal messaggio di commit.
 
+Le pagine hanno un taglio oggettivo, perché si condividono con chi mantiene il sistema: non nominano persone, aziende né account, e la cronologia delle modifiche si scrive con hash e data del commit, senza autore. Lo garantiscono gli strumenti e non la memoria di chi scrive, dal 2026-11-30: `dove-usato.py` non legge l'autore da `git blame`, e `ricerca.py controlla` rifiuta un'analisi, una mappa o un `ricerca.json` in cui compare un autore o un committer dei sorgenti con storia completa, letti da git, oppure un nome dell'elenco privato `_notes/nomi-riservati.txt`, uno per riga, dove un nome preceduto da `!` è un'eccezione, come un autore git che coincide con l'organizzazione analizzata. L'elenco sta nel livello privato perché è esso stesso un dato riservato.
+
 ## Gli strumenti
 
 ```
@@ -33,7 +35,7 @@ Il progetto dichiara il sistema in `analisi-codice.json` nella radice, dal model
 
 ## Una ricerca, una pagina
 
-Ogni ricerca ha due sorgenti, `analisi.md` scritta da chi analizza e `mappa.md` generata da `dove-usato.py`, ma una pagina sola, `analisi.html`: la mappa vi entra come macro-sezione «Mappa delle occorrenze», prima delle Note, con un riepilogo per termine e un sottolivello per termine. Così chi legge un difetto trova nella stessa pagina tutti i punti in cui compare l'oggetto, senza passare da un file all'altro; la scelta è del 2026-11-26, quando il proprietario ha chiesto perché analisi e mappa fossero due file.
+Ogni ricerca ha due sorgenti, `analisi.md` scritta da chi analizza e `mappa.md` generata da `dove-usato.py`, ma una pagina sola, che dal 2026-11-30 porta come nome di file il titolo di `ricerca.json`, per esempio `Leads Agent.html`, così da potersi condividere da sola senza rinominarla: la mappa vi entra come macro-sezione «Mappa delle occorrenze», prima delle Note, con un riepilogo per termine e un sottolivello per termine. Così chi legge un difetto trova nella stessa pagina tutti i punti in cui compare l'oggetto, senza passare da un file all'altro; la scelta è del 2026-11-26, quando il proprietario ha chiesto perché analisi e mappa fossero due file.
 
 L'impatto operativo è la prima cosa che la pagina mostra. L'analisi ha in testa, dopo la risposta, la sezione «Impatto operativo», con chi è toccato, che cosa vede o può fare e da quale riga viene. E ogni termine della mappa porta l'impatto operativo in un riquadro sopra le sue occorrenze, scritto da chi analizza nella chiave `impatti` di `ricerca.json`, perché dal codice si deduce il tipo di un'occorrenza e non che cosa cambia per chi usa il sistema: `ricerca.py` rifiuta di generare se un termine non ce l'ha.
 

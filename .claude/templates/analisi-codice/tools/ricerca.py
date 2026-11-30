@@ -33,6 +33,7 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -56,6 +57,46 @@ def trova(nome):
         if cand.is_file():
             return cand
     sys.exit(f"ricerca: strumento {nome} non trovato né nel progetto né nel template")
+
+
+def nomi_riservati():
+    """Nomi che una pagina non deve contenere, perché le pagine si condividono con chi mantiene
+    l'istanza (direttiva del 30/11/2026): gli autori e i committer dei sorgenti con storia
+    completa, letti da git, e l'elenco privato `_notes/nomi-riservati.txt`, un nome per riga,
+    con persone, aziende e account che non vanno nominati. Il file sta nel livello privato
+    perché l'elenco stesso è un dato riservato."""
+    nomi = set()
+    for nome in CONF.get("sorgenti", {}).get("storia_completa", []):
+        repo = PROGETTO / "sorgenti" / nome
+        if (repo / ".git").exists():
+            r = subprocess.run(["git", "-C", str(repo), "log", "--format=%an%n%cn"],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            nomi |= {x.strip() for x in r.stdout.splitlines()}
+    # Un nome preceduto da ! nell'elenco privato è un'eccezione: un autore git che coincide con
+    # l'organizzazione analizzata o con un servizio, come GitHub per i merge fatti dal web.
+    eccezioni = {"github"}
+    privato = PROGETTO / "_notes" / "nomi-riservati.txt"
+    if privato.exists():
+        for x in privato.read_text(encoding="utf-8").splitlines():
+            x = x.split("#")[0].strip()
+            if x.startswith("!"):
+                eccezioni.add(x[1:].strip().lower())
+            elif x:
+                nomi.add(x)
+    return sorted(n for n in nomi if len(n) >= 3 and n.lower() not in eccezioni)
+
+
+def nomi_presenti(percorso, nomi):
+    """Righe di un file in cui compare un nome riservato, a parole intere e senza maiuscole."""
+    problemi = []
+    righe = percorso.read_text(encoding="utf-8").splitlines()
+    for nome in nomi:
+        schema = re.compile(r"(?<![\w.@/-])" + re.escape(nome) + r"(?![\w@/-])", re.IGNORECASE)
+        for n, riga in enumerate(righe, 1):
+            if schema.search(riga):
+                problemi.append(f"{percorso.name}:{n}: nome riservato «{nome}»")
+                break
+    return problemi
 
 
 def py(strumento, *argomenti):
@@ -151,6 +192,10 @@ def impatti_mancanti(cartella):
 def controlla(cartella):
     """Esegue tutti i controlli sui .md della ricerca e sulla pagina composta. Torna i problemi."""
     problemi = impatti_mancanti(cartella)
+    nomi = nomi_riservati()
+    for f in [cartella / "ricerca.json"] + [cartella / f"{n}.md" for n in PAGINE]:
+        if f.exists():
+            problemi += nomi_presenti(f, nomi)
     for nome in PAGINE:
         md = cartella / f"{nome}.md"
         if not md.exists():
@@ -180,6 +225,14 @@ def desktop():
     return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
 
 
+def pagina(cartella, conf=None):
+    """La pagina della ricerca porta il titolo, così il file si condivide con un nome che dice che cosa è.
+    Dal 30/11/2026: prima si chiamava analisi.html in ogni cartella."""
+    conf = conf or json.loads((cartella / "ricerca.json").read_text(encoding="utf-8"))
+    nome = re.sub(r'[<>:"/\\|?*]', "", conf.get("titolo") or cartella.name).strip() or cartella.name
+    return cartella / f"{nome}.html"
+
+
 def collegamento(cartella, nome, bersaglio):
     (cartella / f"{nome}.url").write_text(f"[InternetShortcut]\nURL={bersaglio.as_uri()}\n", encoding="utf-8")
 
@@ -199,7 +252,7 @@ def indice():
     for i, (c, conf) in enumerate(voci):
         if i:
             righe.append("---")
-        righe += [f"Ricerca: [{conf['titolo']}]({c.name}/analisi.html)",
+        righe += [f"Ricerca: [{conf['titolo']}]({quote(c.name)}/{quote(pagina(c, conf).name)})",
                   f"Domanda: {conf.get('domanda', '')}",
                   f"Aperta: {conf.get('aperta', '')}",
                   f"Termini mappati: {len(conf.get('termini', []))}"]
@@ -220,8 +273,8 @@ def indice():
         vecchio.unlink()
     collegamento(cart, "00 - Indice delle ricerche", RICERCHE / "indice.html")
     for n, (c, conf) in enumerate(voci, 1):
-        if (c / "analisi.html").exists():
-            collegamento(cart, f"{n:02d} - {conf['titolo']}", c / "analisi.html")
+        if pagina(c, conf).exists():
+            collegamento(cart, f"{n:02d} - {conf['titolo']}", pagina(c, conf))
     print(f"ricerca: indice e collegamenti aggiornati in {cart}")
 
 
@@ -231,9 +284,12 @@ def genera(cartella):
         print("\n".join(problemi))
         sys.exit(f"ricerca: {len(problemi)} problemi in {cartella.name}, pagine non generate")
     composta = componi(cartella)
-    r = py("documento-genera.py", composta, "--uscita", cartella / "analisi.html", "--incorpora", "--con-caratteri")
+    r = py("documento-genera.py", composta, "--uscita", pagina(cartella), "--incorpora", "--con-caratteri")
     composta.unlink()
     print(r.stdout.strip() or r.stderr.strip())
+    # Il nome analisi.html è superato dal 30/11/2026: la copia vecchia si toglie, come la mappa sotto.
+    if pagina(cartella).name != "analisi.html":
+        (cartella / "analisi.html").unlink(missing_ok=True)
     # La mappa era una pagina a sé fino al 26/11/2026: la copia vecchia si toglie, perché un
     # collegamento rimasto a una pagina superata mostra dati che la ricerca non aggiorna più.
     (cartella / "mappa.html").unlink(missing_ok=True)
