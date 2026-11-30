@@ -195,7 +195,8 @@ function Read-Magazzino($radice, $tempClaude) {
   }
   $scratch = @()
   if ($tempClaude -and (Test-Path -LiteralPath $tempClaude)) {
-    foreach ($slug in @(Get-ChildItem -LiteralPath $tempClaude -Directory -Force | Where-Object { $_.Name -match '^[A-Za-z]--' })) {
+    foreach ($slug in @(Get-ChildItem -LiteralPath $tempClaude -Directory -Force | Where-Object { $_.Name -match '^([A-Za-z]--|--)|^[0-9a-f]{16}$' })) {
+      # stesso filtro di session-end-wipe.ps1: slug con disco, slug UNC, nome esadecimale
       $scratch += [pscustomobject]@{
         Slug = $slug.Name; Byte = (Get-Dimensione $slug.FullName)
         Sessioni = @(Get-ChildItem -LiteralPath $slug.FullName -Directory -Force | ForEach-Object { $_.Name })

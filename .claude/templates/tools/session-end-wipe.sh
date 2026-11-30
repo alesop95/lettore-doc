@@ -458,15 +458,27 @@ if [ -f "$BASE/mcp-needs-auth-cache.json" ] && ! recente "$BASE/mcp-needs-auth-c
 # La radice e' condivisa fra tutti gli account della stessa utenza, ed e' per questo che
 # l'insieme delle sessioni protette si calcola su tutti gli account. Si toccano solo le
 # cartelle che sembrano slug di progetto: 'X--...' con la convenzione Windows, '-...' su
-# POSIX, dove derivano da un percorso assoluto.
+# POSIX, dove derivano da un percorso assoluto, e dal 2026 il nome di 16 cifre esadecimali
+# con cui Claude Code le nomina oggi (corretto il 2026-11-30, come lo .ps1). Da un nome
+# esadecimale il progetto non si ricava: le sottocartelle si decidono per id di sessione,
+# e con un processo vivo di sessione ignota si conserva anche cio' che e' stato scritto
+# dopo l'avvio del processo vivo piu' vecchio.
 if [ -d "$TMP_ROOT" ]; then
   for p in "$TMP_ROOT"/*/; do
     [ -d "$p" ] || continue
     b="$(basename "$p")"
-    case "$b" in [A-Za-z]--*|-*) ;; *) continue ;; esac
+    esadecimale=0
+    case "$b" in
+      [A-Za-z]--*|-*) ;;
+      *) if printf '%s' "$b" | grep -Eq '^[0-9a-f]{16}$'; then esadecimale=1; else continue; fi ;;
+    esac
     if matches_keep "$b"; then continue; fi
     avvio_p=""
-    [ "$PROT" = "1" ] && avvio_p="$(avvio_slug "$b" "$PROT_SLUG_COMUNE" || true)"
+    if [ "$esadecimale" = "1" ]; then
+      [ "$PROT" = "1" ] && [ -n "${PROT_INCERTI:-}" ] && avvio_p="${PROT_PRIMO:-}"
+    else
+      [ "$PROT" = "1" ] && avvio_p="$(avvio_slug "$b" "$PROT_SLUG_COMUNE" || true)"
+    fi
     if [ -z "$avvio_p" ]; then pulisci_mista "$p"; continue; fi
     # progetto di un processo vivo senza file di sessione: si conserva anche cio' che e'
     # stato scritto dopo il suo avvio, perche' il nome della sua sessione non si conosce

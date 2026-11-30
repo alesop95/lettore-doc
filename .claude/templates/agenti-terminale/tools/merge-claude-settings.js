@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 /*
- * merge-claude-settings.js — fonde l'hook SessionEnd e autoMemoryEnabled dentro
- * il settings.json di un account Claude Code, PRESERVANDO tutto il resto.
+ * merge-claude-settings.js — fonde l'hook SessionEnd, autoMemoryEnabled e il
+ * permesso di pulire lo scratchpad dentro il settings.json di un account Claude
+ * Code, PRESERVANDO tutto il resto.
+ *
+ * Il permesso (dal 2026-11-30) autorizza il solo strumento pulisci-scratchpad.py,
+ * che controlla da se' di agire dentro una cartella scratchpad sotto
+ * <temporanei>/claude/: la regola artefatti-temporanei.md chiede a ogni sessione
+ * di togliere i propri temporanei, e senza permesso il classificatore della
+ * modalita' auto rifiutava la cancellazione. Si aggiungono le voci mancanti a
+ * permissions.allow, senza togliere ne' riordinare quelle presenti.
  *
  * Uso: node merge-claude-settings.js <percorso-settings.json> <percorso-script-wipe>
  *
@@ -76,6 +84,22 @@ impostazioni.hooks.SessionEnd = [
   { hooks: [{ type: 'command', command: comandoHook }] }
 ];
 
+const permessiScratchpad = [
+  'Bash(python .claude/templates/tools/pulisci-scratchpad.py:*)',
+  'Bash(python3 .claude/templates/tools/pulisci-scratchpad.py:*)'
+];
+if (!impostazioni.permissions || typeof impostazioni.permissions !== 'object' || Array.isArray(impostazioni.permissions)) {
+  impostazioni.permissions = {};
+}
+if (!Array.isArray(impostazioni.permissions.allow)) {
+  impostazioni.permissions.allow = [];
+}
+for (const regola of permessiScratchpad) {
+  if (impostazioni.permissions.allow.indexOf(regola) === -1) {
+    impostazioni.permissions.allow.push(regola);
+  }
+}
+
 let prodotto;
 try {
   prodotto = JSON.stringify(impostazioni, null, 2) + '\n';
@@ -94,6 +118,11 @@ try {
   }
   if (!riletto.hooks || !Array.isArray(riletto.hooks.SessionEnd)) {
     throw new Error('hook SessionEnd non risulta presente dopo la rilettura');
+  }
+  for (const regola of permessiScratchpad) {
+    if (!riletto.permissions || !Array.isArray(riletto.permissions.allow) || riletto.permissions.allow.indexOf(regola) === -1) {
+      throw new Error('il permesso ' + regola + ' non risulta presente dopo la rilettura');
+    }
   }
   for (const k of chiaviPrima) {
     if (!(k in riletto)) {

@@ -10,6 +10,8 @@
       "Bash(git show:*)",
       "Bash(git tag:*)",
       "Bash(git config --local --list:*)",
+      "Bash(python .claude/templates/tools/pulisci-scratchpad.py:*)",
+      "Bash(python3 .claude/templates/tools/pulisci-scratchpad.py:*)",
       "Read(./**)"
     ],
     "deny": [

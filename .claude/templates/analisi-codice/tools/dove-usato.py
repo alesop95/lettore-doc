@@ -20,7 +20,8 @@ Per ogni occorrenza dà:
   contesto   modulo, e la classe con il metodo per il Python, il record con il modello per l'XML
   effetto    che cosa cambia per chi usa l'istanza, dedotto dal tipo e dagli attributi groups
   link       permanente, al commit registrato nel manifesto, con l'ancora alla riga
-  origine    commit, data e autore che hanno introdotto la riga (git blame), dove la storia c'è
+  origine    commit e data che hanno introdotto la riga (git blame), dove la storia c'è; l'autore
+             non si scrive, perché le pagine si condividono con chi mantiene l'istanza (30/11/2026)
 
 La ricerca è testuale con confini di parola, sulle estensioni .py .xml .csv .js e sui soli file
 it.po fra le traduzioni. Non risolve l'ereditarietà dei modelli né le chiamate dinamiche
@@ -137,7 +138,7 @@ def contesti_xml(righe):
 
 
 def blame(cartella, relativo):
-    """Riga → (commit, data, autore, oggetto), con un solo git blame per file."""
+    """Riga → (commit, data, oggetto), con un solo git blame per file. L'autore non si legge."""
     r = subprocess.run(["git", "-C", str(cartella), "blame", "--line-porcelain", "--", relativo],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     fuori, intest, n = {}, {}, 0
@@ -146,8 +147,6 @@ def blame(cartella, relativo):
         if m:
             intest = {"commit": m.group(1)}
             n = int(m.group(2))
-        elif riga.startswith("author "):
-            intest["autore"] = riga[7:]
         elif riga.startswith("author-time "):
             intest["data"] = datetime.fromtimestamp(int(riga[12:])).strftime("%d/%m/%Y")
         elif riga.startswith("summary "):
@@ -295,7 +294,7 @@ def markdown(trovati, termini, sorgenti, famiglie, impatti=None):
             if i:
                 fuori.append("---")
             org = o["origine"]
-            origine = (f"[{org['commit'][:8]}](https://github.com/{o['repo']}/commit/{org['commit']}) {org['data']} {cella(org['autore'], 30)}: {cella(org['oggetto'], 70)}"
+            origine = (f"[{org['commit'][:8]}](https://github.com/{o['repo']}/commit/{org['commit']}) {org['data']}: {cella(org['oggetto'], 70)}"
                        if org else "storia non disponibile (clone superficiale)")
             fuori += [f"Effetto: {o['effetto']}",
                       f"Dove: [{o['modulo'] or o['sorgente']}/{o['file'].split('/')[-1]}:{o['riga']}]({o['link']})",

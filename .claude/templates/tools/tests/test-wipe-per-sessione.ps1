@@ -122,6 +122,13 @@ try {
   Cartella (Join-Path $tmpR "E--p\$A") $null
   Cartella (Join-Path $tmpR "E--p\$B") $vecchio
   Scrivi (Join-Path $tmpR 'E--p\altro.txt') 'v' $vecchio
+  # Dal 2026 Claude Code nomina la cartella di progetto sotto Temp\claude con 16 cifre
+  # esadecimali, non con lo slug: la protezione passa dall'id di sessione. Una cartella
+  # che comincia con '--' e' lo slug di un percorso UNC; 'bundled-skills' non si tocca.
+  Cartella (Join-Path $tmpR "0123456789abcdef\$A") $null
+  Cartella (Join-Path $tmpR "0123456789abcdef\$B") $vecchio
+  Cartella (Join-Path $tmpR "--server-condivisa-p\$B") $vecchio
+  Cartella (Join-Path $tmpR 'bundled-skills\una') $vecchio
   Scrivi (Join-Path $mcpR 'E--p\mcp-logs-x\vecchio.txt') 'v' $vecchio
   Scrivi (Join-Path $mcpR 'E--z\mcp-logs-y\vecchio.txt') 'v' $vecchio
 
@@ -161,6 +168,9 @@ try {
   $h = [string](Get-Content (Join-Path $accT 'history.jsonl') -Raw -ErrorAction SilentlyContinue)
   Atteso 'history.jsonl: resta la riga di A, sparisce quella di B' ($h -match 'richiesta di A' -and $h -notmatch 'richiesta di B')
   Atteso 'scratchpad: A resta, B e il file vecchio spariscono' ((Test-Path (Join-Path $tmpR "E--p\$A")) -and -not (Test-Path (Join-Path $tmpR "E--p\$B")) -and -not (Test-Path (Join-Path $tmpR 'E--p\altro.txt')))
+  Atteso 'scratchpad esadecimale: A resta, B sparisce' ((Test-Path (Join-Path $tmpR "0123456789abcdef\$A")) -and -not (Test-Path (Join-Path $tmpR "0123456789abcdef\$B")))
+  Atteso 'scratchpad di slug UNC con sole sessioni chiuse: sparisce' (-not (Test-Path (Join-Path $tmpR '--server-condivisa-p')))
+  Atteso 'bundled-skills non si tocca' (Test-Path (Join-Path $tmpR 'bundled-skills\una'))
   Atteso 'log MCP: il file recente resta, il vecchio sparisce' ((Test-Path (Join-Path $mcpR 'E--p\mcp-logs-x\nuovo.txt')) -and -not (Test-Path (Join-Path $mcpR 'E--p\mcp-logs-x\vecchio.txt')))
   Atteso 'log MCP: la cartella con soli file vecchi sparisce' (-not (Test-Path (Join-Path $mcpR 'E--z')))
   Atteso '.claude.json di un account con sessione aperta non si tocca' ((Get-Content (Join-Path $accT '.claude.json') -Raw) -match 'lastCost' -and $log -match 'Blocco 4 rimandato')
@@ -252,6 +262,10 @@ try {
   $adesso = (Get-Date).AddSeconds(2)
   Scrivi (Join-Path $accW "projects\$slugW\$E.jsonl") ('{"type":"queue-operation","timestamp":"' + (Get-Date).ToUniversalTime().ToString('o') + '"}') $adesso
   Cartella (Join-Path $tmpR "$slugW\sessione-recente") $adesso
+  # Cartella esadecimale con un processo vivo di sessione ignota: dal nome non si ricava il
+  # progetto, quindi si conserva cio' che e' stato scritto dopo l'avvio del primo processo vivo.
+  Cartella (Join-Path $tmpR "fedcba9876543210\$E") $adesso
+  Cartella (Join-Path $tmpR "fedcba9876543210\$F") $vecchio
   Scrivi (Join-Path $accX "projects\E--altro\$G.jsonl") ('{"type":"queue-operation","timestamp":"' + (Get-Date).ToUniversalTime().ToString('o') + '"}') $adesso
   Installa $accW -ConLibreria
   Installa $accX -ConLibreria
@@ -263,6 +277,7 @@ try {
   Atteso 'il verbale recente del progetto del processo resta' (Test-Path (Join-Path $accW "projects\$slugW\$E.jsonl"))
   Atteso 'il verbale vecchio dello stesso progetto sparisce' (-not (Test-Path (Join-Path $accW "projects\$slugW\$F.jsonl")))
   Atteso 'lo scratchpad recente del progetto resta, il vecchio sparisce' ((Test-Path (Join-Path $tmpR "$slugW\sessione-recente")) -and -not (Test-Path (Join-Path $tmpR "$slugW\vecchia-sessione")))
+  Atteso 'scratchpad esadecimale con sessione ignota: il recente resta, il vecchio sparisce' ((Test-Path (Join-Path $tmpR "fedcba9876543210\$E")) -and -not (Test-Path (Join-Path $tmpR "fedcba9876543210\$F")))
   Atteso 'il verbale recente di un altro account non e'' protetto' (-not (Test-Path (Join-Path $accX "projects\E--altro\$G.jsonl")))
   Atteso 'il diario riporta le rimozioni per categoria' ($logW -match 'Rimossi per categoria: ')
   if (-not ((Test-Path (Join-Path $accW "projects\$slugW\$E.jsonl")) -and -not (Test-Path (Join-Path $accX "projects\E--altro\$G.jsonl")))) { Write-Host '--- diario di W:'; Write-Host $logW; Write-Host '--- diario di X:'; Write-Host $logX }

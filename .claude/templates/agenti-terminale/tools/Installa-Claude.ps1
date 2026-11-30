@@ -20,7 +20,8 @@
   ferma dichiarandolo se non lo trova.
 
   Cosa NON viene mai toccato: .credentials.json, mcp.json, le chiavi esistenti
-  del settings.json diverse da `hooks.SessionEnd` e `autoMemoryEnabled`.
+  del settings.json diverse da `hooks.SessionEnd` e `autoMemoryEnabled`; in
+  `permissions.allow` si aggiungono soltanto le due voci di pulisci-scratchpad.py.
 
 .PARAMETER Account
   Numeri delle radici da installare. Default: 1, 2, 3.
@@ -308,6 +309,9 @@ foreach ($r in $radici) {
   $hookOk = $false
   if (Test-Path -LiteralPath $settings) {
     $hookOk = @(Select-String -LiteralPath $settings -Pattern 'SessionEnd' -ErrorAction SilentlyContinue).Count -gt 0
+    # dal 2026-11-30 la fusione porta anche il permesso di pulire lo scratchpad: un account
+    # con l'hook ma senza quel permesso si riallinea senza bisogno di -Forza
+    $hookOk = $hookOk -and (@(Select-String -LiteralPath $settings -Pattern 'pulisci-scratchpad' -SimpleMatch -ErrorAction SilentlyContinue).Count -gt 0)
   }
   if ((-not $hookOk) -or $Forza) {
     if ($Verifica) { $azioni += 'settings.json da aggiornare' }
