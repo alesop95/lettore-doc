@@ -109,12 +109,12 @@ if ($Autotest) {
         $out = (& python $lez --radice ([System.IO.Path]::GetTempPath()) @p 2>&1 | Out-String)
         Caso "lo splat consegna a lezioni-template un comando che riconosce" ($out -match "lezioni-template:")
     }
-    # Controllo statico, sul sorgente: il controllo Codex deve avere la stessa condizione con cui la
-    # passata genera gli adattatori, altrimenti ogni progetto senza Codex si ferma qui.
+    # Controllo statico, sul sorgente: dal 2026-11-30 il controllo Codex gira in ogni progetto, senza
+    # condizione, come la passata che genera i file di Codex ovunque.
     $src = Get-Content $PSCommandPath -Raw
-    Caso "il controllo Codex gira solo dove esiste .agents\skills" ($src -match 'sync-codex-skills\.py";[^\r\n]*serve = "\.agents\\skills"')
-    $tutti = Join-Path $PSScriptRoot "allinea-tutti.ps1"
-    if (Test-Path $tutti) { Caso "la passata usa la stessa condizione" ((Get-Content $tutti -Raw) -match "Esiste \`$prj '\.agents/skills'") }
+    Caso "il controllo Codex gira in ogni progetto, senza condizione" (($src -match 'n = "codex-parita\.py";\s+a = @\("--project-root", "\.", "--check"\); anche = ') -and ($src -notmatch 'sync-codex-skills\.py";[^\r\n]*serve ='))
+    $dal = Join-Path $PSScriptRoot "allinea-dal-template.py"
+    if (Test-Path $dal) { Caso "la passata porta Codex in ogni progetto" ((Get-Content $dal -Raw) -match 'piano_completo\(prj') }
     $prova = Join-Path ([System.IO.Path]::GetTempPath()) ("controlli-progetto-" + [guid]::NewGuid() + ".txt")
     Set-Content -Path $prova -Encoding UTF8 -Value @("# commento", "", "build-bibliography.py --check", "  indice-fonti-unico.py   --check --breve  ")
     $cp = Leggi-ControlliProgetto $prova
@@ -236,10 +236,17 @@ $controlli = @(
     @{ n = "fix-accents.py";          a = @("--check") + $m + @(".") },
     @{ n = "fix-dashes.py";           a = @("--check") + $m + @(".") },
     @{ n = "fix-missing-accents.py";  a = @("--check") + $m + @(".") },
-    # Solo dove il progetto ha scelto Codex, cioe' dove .agents\skills esiste: la stessa condizione
-    # con cui la passata genera gli adattatori. Con condizioni diverse ogni progetto senza Codex
-    # si fermava qui (lezione di un progetto istanziato, 2026-10-20).
-    @{ n = "sync-codex-skills.py";    a = @("--project-root", ".", "--check"); serve = ".agents\skills" },
+    # Dal 2026-11-30 Codex non e' piu' una scelta del progetto: la parita' con Claude Code vale in
+    # ogni progetto, e la passata genera AGENTS.md, .agents\skills e .codex ovunque. Il controllo
+    # gira quindi ovunque, con lo stesso strumento della passata, che nei progetti sta nella copia
+    # dei modelli: per questo si cerca anche in .claude\templates\tools.
+    @{ n = "codex-parita.py";         a = @("--project-root", ".", "--check"); anche = ".claude\templates\tools" },
+    # La matrice di parita' del template: una funzionalita' o una lezione senza la versione per
+    # entrambi i client e una prova per ciascuno ferma il commit, e le prove si eseguono tutte.
+    @{ n = "verifica-parita.py";      a = @("--esegui"); solobundle = $true },
+    @{ n = "verifica-parita.py";      a = @("--autotest"); solobundle = $true },
+    @{ n = "codex-ponte.py";          a = @("--autotest"); solobundle = $true },
+    @{ n = "codex-parita.py";         a = @("--autotest"); solobundle = $true },
     # Pacchetto verifica-link: istanziato se c'e' la sua configurazione; senza rete, perche' un
     # controllo prima del commit non deve dipendere dalla rete. Nel bundle girano le sole prove.
     @{ n = "verifica-link-progetto.py"; a = @("--check", "--senza-rete"); serve = "tools\verifica-link-progetto.json" },
@@ -286,6 +293,7 @@ if (-not $python) {
         if ($c.solobundle -and -not $bundle) { continue }
         if ($c.serve -and -not (Test-Path $c.serve)) { continue }
         $p = Trova $c.n
+        if (-not $p -and $c.anche) { $p = Join-Path $c.anche $c.n; if (-not (Test-Path $p)) { $p = $null } }
         if (-not $p) { continue }
         $uscita = & $python $p @($c.a) 2>&1
         if ($LASTEXITCODE -eq 0) {

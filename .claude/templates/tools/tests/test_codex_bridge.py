@@ -141,11 +141,14 @@ def test_alignment_repairs_existing_codex_and_reports_for_commit(tmp_path):
     assert align(template, root, report)["AGENTS.md"]["esito"] == "UGUALE"
 
 
-def test_alignment_does_not_add_codex_to_claude_only_project(tmp_path):
+def test_alignment_adds_codex_bridge_to_every_project(tmp_path):
+    # Fino al 2026-11-30 la passata non portava Codex nei progetti che non l'avevano scelto. Da
+    # quella data, su direttiva del proprietario, Claude Code e Codex si comportano in modo
+    # identico in ogni progetto: il ponte arriva anche dove mancava.
     template, root = setup_alignment(tmp_path, codex=False)
     entries = align(template, root, tmp_path / "report.json", apply=True)
-    assert "AGENTS.md" not in entries
-    assert not (root / "AGENTS.md").exists()
+    assert entries["AGENTS.md"]["esito"] == "NUOVO"
+    assert (root / "AGENTS.md").read_text(encoding="utf-8") == BRIDGE
 
 
 def test_alignment_does_not_overwrite_unrelated_custom_bridge(tmp_path):

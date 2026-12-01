@@ -17,8 +17,21 @@
       una credenziale copiata da una macchina all'altra e' una credenziale che
       si e' propagata fuori dal proprio custode. Si rifa' un login per radice.
 
-  Lo script e' idempotente: rieseguirlo non sovrascrive un config.toml gia'
-  presente se non glielo si chiede con -Forza, e non tocca mai auth.json.
+  Lo script e' idempotente e converge: rilanciato porta ogni radice allo stato
+  del template corrente, confrontando per contenuto e non per presenza (dal
+  2026-11-30). AGENTS.md di account, gli script del wipe in <radice>\hooks,
+  l'hook SessionEnd in hooks.json e il permesso di pulire lo scratchpad in
+  rules\template.rules si riscrivono quando differiscono, senza -Forza. Fa
+  eccezione config.toml, che Codex usa anche per il proprio stato, compresa la
+  fiducia data agli hook: si scrive se manca e si riscrive solo con -Forza.
+  auth.json non si tocca mai.
+
+  Il wipe di fine sessione parte dall'hook SessionEnd dell'account, come in
+  Claude Code, e vale anche per una sessione avviata con `codex` nudo:
+  codex-fine-sessione.ps1 attende l'uscita di Codex e lancia Pulisci-Codex.ps1.
+  L'hook gira dopo che una persona lo ha approvato con /hooks, una volta per
+  radice; il comando resta stabile, quindi aggiornare lo script non chiede una
+  nuova approvazione.
 
 .PARAMETER Radici
   Quante radici creare. Default 3.
@@ -139,7 +152,9 @@ foreach ($n in ($Account | Sort-Object -Unique)) {
   # all'inizio di ogni sessione su questa radice, quindi il puntatore fa un lavoro
   # utile invece di essere solo un promemoria per un umano di passaggio.
   $agents = Join-Path $radice 'AGENTS.md'
-  $serveAgents = (-not (Test-Path -LiteralPath $agents)) -or $Forza
+  # Per contenuto: una copia vecchia del puntatore e' una copia che dice cose vecchie.
+  $serveAgents = (-not (Test-Path -LiteralPath $agents)) -or $Forza -or
+    ((Test-Path -LiteralPath $riferimentoAgents) -and ((Get-FileHash -LiteralPath $riferimentoAgents).Hash -ne (Get-FileHash -LiteralPath $agents).Hash))
   if ($serveAgents -and (Test-Path -LiteralPath $riferimentoAgents)) {
     if ($Verifica) {
       if ($azione -eq 'gia a posto') { $azione = 'AGENTS.md da scrivere' }
@@ -150,6 +165,40 @@ foreach ($n in ($Account | Sort-Object -Unique)) {
       else { $azione = $azione + ' + AGENTS.md' }
     }
   }
+
+  # Il wipe di fine sessione: gli script in <radice>\hooks, per contenuto, e l'hook SessionEnd
+  # con il permesso dello scratchpad, fusi da codex-account.py senza toccare le altre voci.
+  $hooksDir = Join-Path $radice 'hooks'
+  $copie = @(
+    @{ src = (Join-Path $PSScriptRoot 'codex-fine-sessione.ps1'); nome = 'codex-fine-sessione.ps1' },
+    @{ src = (Join-Path $PSScriptRoot 'Pulisci-Codex.ps1'); nome = 'Pulisci-Codex.ps1' },
+    @{ src = (Join-Path $PSScriptRoot '..\..\tools\wipe-temporanei-perimetro.ps1'); nome = 'wipe-temporanei-perimetro.ps1' }
+  )
+  foreach ($c in $copie) {
+    $dst = Join-Path $hooksDir $c.nome
+    $diverso = (-not (Test-Path -LiteralPath $dst)) -or ((Get-FileHash -LiteralPath $c.src).Hash -ne (Get-FileHash -LiteralPath $dst).Hash)
+    if (-not $diverso) { continue }
+    if ($Verifica) { $nota = "$($c.nome) da copiare" }
+    else {
+      New-Item -ItemType Directory -Force -Path $hooksDir | Out-Null
+      Copy-Item -LiteralPath $c.src -Destination $dst -Force
+      $nota = "$($c.nome) copiato"
+    }
+    if ($azione -eq 'gia a posto') { $azione = $nota } else { $azione = $azione + ' + ' + $nota }
+  }
+  $python = $null
+  foreach ($cand in @('python', 'python3', 'py')) {
+    if (Get-Command $cand -ErrorAction SilentlyContinue) { & $cand -c 'import sys' 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $python = $cand; break } }
+  }
+  if ($python -and (Test-Path -LiteralPath $radice)) {
+    $argAccount = @((Join-Path $PSScriptRoot 'codex-account.py'), '--radice', $radice, '--script', (Join-Path $hooksDir 'codex-fine-sessione.ps1'))
+    if ($Verifica) { $argAccount += '--verifica' }
+    foreach ($riga in @(& $python @argAccount)) {
+      if (-not $riga) { continue }
+      if ($azione -eq 'gia a posto') { $azione = $riga } else { $azione = $azione + ' + ' + $riga }
+    }
+  }
+  elseif (-not $python) { Scrivi '  Python non trovato: hook di fine sessione e permessi non installati' 'Yellow' }
 
   # auth.json non viene mai toccato, ne' creato ne' rimosso ne' copiato.
   $haAuth = Test-Path -LiteralPath $auth

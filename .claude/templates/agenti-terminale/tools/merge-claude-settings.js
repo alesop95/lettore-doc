@@ -108,6 +108,16 @@ try {
   fallisci('il JSON prodotto non e\' valido, non scrivo nulla: ' + e.message);
 }
 
+// Idempotente per contenuto, dal 2026-11-30: se il file ha gia' esattamente cio' che si
+// scriverebbe non si tocca, cosi' l'installatore puo' lanciare la fusione a ogni corsa invece
+// di indovinare dalla presenza di una parola se serva.
+let grezzoAttuale = null;
+try { grezzoAttuale = fs.existsSync(percorso) ? fs.readFileSync(percorso, 'utf8') : null; } catch (e) { grezzoAttuale = null; }
+if (grezzoAttuale !== null && grezzoAttuale.split(String.fromCharCode(13)).join('') === prodotto) {
+  console.log('invariato: ' + percorso);
+  process.exit(0);
+}
+
 const temporaneo = percorso + '.tmp-merge';
 try {
   fs.mkdirSync(path.dirname(percorso), { recursive: true });

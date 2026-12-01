@@ -81,6 +81,7 @@ SEMPRE_ATTIVE = {
     "regola:markdown-format": "formattazione dei file Markdown, in ogni progetto: si carica da sé quando si tocca un .md, e interaction-style ne tiene la prescrizione breve",
     "regola:disclosure-progressiva": "accesso per livelli ai documenti voluminosi, in ogni progetto: si carica da sé davanti a un documento, e token-economy ne tiene la prescrizione breve",
     "regola:token-economy": "economia del contesto, vale in ogni sessione",
+    "regola:parita-client": "parità fra Claude Code e Codex e idempotenza di installatori e passate, in ogni progetto: dal 2026-11-30 condizionale per percorso, si carica quando si tocca una funzionalità del sistema, e chiudi ne lancia il presidio",
     "skill:craft-apps": "skill di sistema in ogni progetto: verifica in locale le app Craft prima di produrre un artefatto",
     "skill:analisi-codice": "skill di sistema in ogni progetto: analisi d'impatto del codice su più livelli quando si chiede dove o perché un oggetto è usato",
     "skill:cerca-pacchetto":"skill di sistema in ogni progetto: e' essa stessa l'ingresso al catalogo fra un gate e l'altro",

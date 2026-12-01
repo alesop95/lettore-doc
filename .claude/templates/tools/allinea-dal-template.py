@@ -886,11 +886,13 @@ def main():
             esiti[:] = [e for e in esiti if e["file"] != destinazione]
             valuta(destinazione, origine, blob.get(origine, set()))
 
-    # 6b. il ponte Codex appartiene al rapporto della passata, anche nei progetti
-    # gia' istanziati: i soli wrapper possono essere allineati mentre nessuno
-    # dice a Codex di leggere CLAUDE.md. Non si adotta Codex nei progetti solo Claude.
+    # 6b. il ponte Codex appartiene al rapporto della passata in ogni progetto. Fino al
+    # 2026-11-30 si valutava solo dove il progetto aveva gia' AGENTS.md o .agents/skills, e
+    # Codex era una scelta del progetto; da quella data, su direttiva del proprietario, Claude
+    # Code e Codex si comportano in modo identico ovunque, quindi il ponte arriva anche dove
+    # mancava (principio di parita', PROJECT-SYSTEM.md sezione 25).
     ponte_codex = ".claude/templates/AGENTS.md"
-    if ((prj / ".agents" / "skills").is_dir() or (prj / "AGENTS.md").is_file()) and ponte_codex in testa:
+    if ponte_codex in testa:
         valuta("AGENTS.md", ponte_codex, blob.get(ponte_codex, set()))
 
     # 7. righe di innesco nel CLAUDE.md, fuori dal perimetro dei file e quindi solo su richiesta
@@ -981,6 +983,26 @@ def main():
                 out.write_bytes(e["_dati_conflitto"])
                 dove = f"esito del merge in {out.relative_to(prj).as_posix()}"
                 e["nota"] = f"{e['nota']}; {dove}" if e.get("nota") else dove
+
+    # 9. i file con cui Codex si comporta come Claude Code: wrapper delle skill, hook e agenti.
+    # Si calcolano dopo l'applicazione, perche' derivano da .claude/ cosi' come la passata l'ha
+    # appena lasciato (una skill o un agente nuovi devono avere subito la loro copia Codex), e
+    # entrano nel rapporto come ogni altro file, cosi' che chiudi-allineamento li committi per
+    # elenco invece di indovinarli dall'albero. In prova a vuoto si calcolano sullo stato attuale.
+    helper_codex = Path(__file__).with_name("codex-parita.py")
+    if helper_codex.is_file():
+        spec_cx = importlib.util.spec_from_file_location("codex_parita", helper_codex)
+        codex_parita = importlib.util.module_from_spec(spec_cx)
+        spec_cx.loader.exec_module(codex_parita)
+        gia = {e["file"] for e in esiti if e["esito"] not in ("UGUALE", "ADATTATO", "LOCALE")}
+        voci_cx = [v for v in codex_parita.piano_completo(prj, True if codex_parita.PONTE in testa else None) if v["file"] not in gia]
+        for v in voci_cx:
+            v["template"] = None
+            v["nota"] = v.get("nota") or "generato da codex-parita.py da .claude/"
+        if a.applica:
+            codex_parita.applica(prj, [v for v in voci_cx if v["esito"] in ("NUOVO", "VECCHIO")
+                                       or (v["esito"] == "RIMOSSO" and a.rimuovi)])
+        esiti.extend(voci_cx)
 
     if a.applica:
         segna_consegna(prj, esiti, a.rimuovi, stato_template.git(tpl, "rev-parse", "HEAD"))

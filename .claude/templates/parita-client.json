@@ -1,0 +1,380 @@
+{
+  "_nota": "Matrice di parità fra Claude Code e Codex, dal 2026-11-30 (PROJECT-SYSTEM.md sezione 25, regola .claude/rules/parita-client.md). Ogni funzionalità del template ha una riga con il meccanismo in Claude Code, quello in Codex o il wrapper che lo rende identico, e una prova per ciascun client. verifica-parita.py, lanciato da chiudi, rifiuta una riga incompleta, una prova che non esiste o non passa, uno strumento sotto tools/ che nessuna riga copre e una lezione recepita senza il campo parita. Le prove sono comandi lanciati dalla radice del template.",
+  "funzionalita": [
+    {
+      "id": "istruzioni",
+      "nome": "Istruzioni e regole di progetto",
+      "claude": "CLAUDE.md e .claude/rules caricati dal client a ogni sessione",
+      "codex": "AGENTS.md in ogni progetto, generato se manca da codex-parita.py: fa leggere CLAUDE.md e tutte le regole senza paths",
+      "wrapper": true,
+      "limite": "Codex legge le regole perché AGENTS.md glielo chiede, non le carica il client: una regola con paths la applica leggendone il frontmatter.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "istruzioni",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "istruzioni",
+        "codex"
+      ]
+    },
+    {
+      "id": "skill",
+      "nome": "Skill di progetto",
+      "claude": ".claude/skills, scoperte dal client",
+      "codex": "wrapper .agents/skills generati in ogni progetto da sync-codex-skills.py, richiamato da codex-parita.py e dalla passata",
+      "wrapper": true,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "skill",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "skill",
+        "codex"
+      ]
+    },
+    {
+      "id": "hook-progetto",
+      "nome": "Hook di progetto e letture di apertura",
+      "claude": "hooks di .claude/settings.json e settings.local.json, eseguiti dal client",
+      "codex": ".codex/hooks.json generato da codex-parita.py, un comando per evento che chiama codex-ponte.py, il quale rilegge ed esegue gli hook di .claude/settings.json",
+      "wrapper": true,
+      "limite": "Codex esegue un hook di progetto dopo che una persona lo approva con /hooks, una volta per progetto e account; il comando resta stabile, quindi un hook aggiunto in .claude/settings.json non chiede una nuova approvazione. Codex non ha gli eventi Notification e PermissionRequest di Claude Code nella stessa forma: il ponte non li traduce.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "hook-progetto",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "hook-progetto",
+        "codex"
+      ]
+    },
+    {
+      "id": "ripresa",
+      "nome": "Ripresa dopo un azzeramento o una compattazione",
+      "claude": "hook SessionStart con matcher clear|compact che lancia verifica-ripresa.py --dopo-azzeramento",
+      "codex": "SessionStart di Codex con sorgente clear o compact, tradotta dal ponte nello stesso matcher",
+      "wrapper": true,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "ripresa",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "ripresa",
+        "codex"
+      ]
+    },
+    {
+      "id": "subagent",
+      "nome": "Subagent di progetto",
+      "claude": ".claude/agents/<nome>.md, caricati dal client",
+      "codex": ".codex/agents/<nome>.toml generati da codex-parita.py: ruolo con nome e descrizione, istruzioni che rimandano al file canonico",
+      "wrapper": true,
+      "limite": "Il campo tools di Claude Code in Codex vale come limite dichiarato nelle istruzioni, non come restrizione applicata dal client.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "subagent",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "subagent",
+        "codex"
+      ]
+    },
+    {
+      "id": "divieti",
+      "nome": "Divieti di progetto (permissions.deny)",
+      "claude": "permissions.deny di .claude/settings.json, applicato dal client",
+      "codex": "hook PreToolUse del ponte, che legge lo stesso permissions.deny e nega con il JSON di Codex",
+      "wrapper": true,
+      "limite": "Il ponte riconosce percorsi e comandi vietati quando compaiono nel testo della chiamata; un percorso costruito a tempo di esecuzione non si riconosce, come per le regole Read di Claude Code applicate alla shell.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "divieti",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "divieti",
+        "codex"
+      ]
+    },
+    {
+      "id": "scratchpad",
+      "nome": "Scratchpad di sessione e sua pulizia",
+      "claude": "scratchpad assegnato dal client sotto Temp/claude, pulisci-scratchpad.py permesso in settings.json",
+      "codex": "scratchpad creato dal ponte all'avvio sotto Temp/codex e dichiarato all'agente; pulisci-scratchpad.py accetta le due radici, permesso in <CODEX_HOME>/rules/template.rules; Pulisci-Codex.ps1 toglie quelli delle sessioni chiuse",
+      "wrapper": true,
+      "limite": "Il sandbox di Codex limita le scritture al workspace: scrivere nello scratchpad può chiedere un'approvazione.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "scratchpad",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "scratchpad",
+        "codex"
+      ]
+    },
+    {
+      "id": "wipe",
+      "nome": "Wipe di fine sessione",
+      "claude": "hook SessionEnd di account con session-end-wipe.ps1, installato da Installa-Claude.ps1",
+      "codex": "hook SessionEnd di account con codex-fine-sessione.ps1, che attende l'uscita di Codex e lancia Pulisci-Codex.ps1; vale anche senza wrapper; con il wrapper pulisce il wrapper",
+      "wrapper": true,
+      "limite": "codex exec non fa scattare SessionEnd: le sue sessioni si tolgono alla chiusura successiva di una sessione interattiva. L'hook di account va approvato con /hooks una volta per radice.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "wipe",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "wipe",
+        "codex"
+      ]
+    },
+    {
+      "id": "installazione",
+      "nome": "Installazione negli account, idempotente",
+      "claude": "Installa-Claude.ps1, che converge per contenuto",
+      "codex": "Installa-Codex.ps1 con codex-account.py, che convergono per contenuto; config.toml solo se manca o con -Forza, perché Codex vi tiene il proprio stato",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "installazione",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "installazione",
+        "codex"
+      ]
+    },
+    {
+      "id": "passata",
+      "nome": "Passata di allineamento dei progetti, idempotente",
+      "claude": "allinea-dal-template.py consegna .claude, tools e CLAUDE.md",
+      "codex": "la stessa passata consegna AGENTS.md, .agents/skills e .codex in ogni progetto, nel rapporto",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "passata",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "passata",
+        "codex"
+      ]
+    },
+    {
+      "id": "riserva",
+      "nome": "Riserva dei subagent",
+      "claude": "mod instradamento-modelli, chiave riservaAgenti",
+      "codex": "hook PreToolUse di account con riserva-agenti.py, e il wrapper che spegne la delega all'avvio",
+      "wrapper": true,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "riserva",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "riserva",
+        "codex"
+      ]
+    },
+    {
+      "id": "instradamento",
+      "nome": "Instradamento dei modelli per il lavoro meccanico",
+      "claude": "mod instradamento-modelli, tabella agenti per account e progetto",
+      "codex": "model e model_reasoning_effort nei ruoli .codex/agents, dalla sezione codex.agenti di .claude/instradamento-modelli.json",
+      "wrapper": true,
+      "limite": "In Codex si instradano i soli subagent di progetto, perché i ruoli predefiniti di Codex non si ridefiniscono da un file di progetto.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "instradamento",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "instradamento",
+        "codex"
+      ]
+    },
+    {
+      "id": "memoria-nascosta",
+      "nome": "Memoria nascosta spenta",
+      "claude": "autoMemoryEnabled false, scritto da merge-claude-settings.js",
+      "codex": "[features] memories = false nel config.toml di riferimento",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "memoria-nascosta",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "memoria-nascosta",
+        "codex"
+      ]
+    },
+    {
+      "id": "avvio",
+      "nome": "Comandi di avvio e cassetta fra sessioni",
+      "claude": "claude-account<N> con Avvia-Claude.ps1",
+      "codex": "codex-account<N> con Avvia-Codex.ps1",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "avvio",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "avvio",
+        "codex"
+      ]
+    },
+    {
+      "id": "strumenti-condivisi",
+      "nome": "Strumenti del template, chiusura compresa",
+      "claude": "gli script sotto tools/ e .claude/templates/tools/, lanciati per percorso",
+      "codex": "gli stessi script, lanciati per percorso; AGENTS.md e CLAUDE.md nominano la stessa chiusura",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "strumenti-condivisi",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "strumenti-condivisi",
+        "codex"
+      ]
+    }
+  ],
+  "copertura_speciale": {
+    ".claude/templates/tools/codex-ponte.py": "hook-progetto",
+    ".claude/templates/tools/codex-parita.py": "hook-progetto",
+    ".claude/templates/tools/sync-codex-skills.py": "skill",
+    ".claude/templates/tools/verifica-ripresa.py": "ripresa",
+    ".claude/templates/tools/pulisci-scratchpad.py": "scratchpad",
+    ".claude/templates/tools/session-end-wipe.ps1": "wipe",
+    ".claude/templates/tools/session-end-wipe.sh": "wipe",
+    ".claude/templates/tools/stato-magazzino.ps1": "wipe",
+    ".claude/templates/tools/stato-magazzino.py": "wipe",
+    ".claude/templates/tools/scrub-claude-json.js": "wipe",
+    ".claude/templates/tools/wipe-temporanei-perimetro.ps1": "wipe",
+    ".claude/templates/tools/allinea-dal-template.py": "passata",
+    ".claude/templates/tools/allinea-tutti.ps1": "passata",
+    ".claude/templates/tools/chiudi-allineamento.ps1": "passata",
+    ".claude/templates/tools/passata-in-sospeso.py": "hook-progetto",
+    ".claude/templates/tools/lezioni-template.py": "hook-progetto",
+    ".claude/templates/tools/verifica-portabilita.py": "hook-progetto",
+    ".claude/templates/tools/fonti-a-monte.py": "hook-progetto",
+    ".claude/templates/tools/miniera-novita.py": "hook-progetto",
+    ".claude/templates/tools/verifica-parita.py": "strumenti-condivisi",
+    ".claude/templates/tools/test-parita.py": "strumenti-condivisi",
+    ".claude/templates/agenti-terminale/tools/Avvia-Claude.ps1": "avvio",
+    ".claude/templates/agenti-terminale/tools/Avvia-Codex.ps1": "avvio",
+    ".claude/templates/agenti-terminale/tools/Installa-Comandi.ps1": "avvio",
+    ".claude/templates/agenti-terminale/tools/Posta-Sessioni.ps1": "avvio",
+    ".claude/templates/agenti-terminale/tools/posta-sessioni.py": "avvio",
+    ".claude/templates/agenti-terminale/tools/Installa-Agenti.ps1": "installazione",
+    ".claude/templates/agenti-terminale/tools/Installa-Claude.ps1": "installazione",
+    ".claude/templates/agenti-terminale/tools/Installa-Codex.ps1": "installazione",
+    ".claude/templates/agenti-terminale/tools/Installa-Plugin.ps1": "installazione",
+    ".claude/templates/agenti-terminale/tools/Progetti-Agenti.ps1": "installazione",
+    ".claude/templates/agenti-terminale/tools/configura-progetti.py": "installazione",
+    ".claude/templates/agenti-terminale/tools/merge-claude-settings.js": "installazione",
+    ".claude/templates/agenti-terminale/tools/codex-account.py": "installazione",
+    ".claude/templates/agenti-terminale/tools/Pulisci-Codex.ps1": "wipe",
+    ".claude/templates/agenti-terminale/tools/codex-fine-sessione.ps1": "wipe",
+    ".claude/templates/agenti-terminale/tools/Recupera-DaShadow.ps1": "wipe",
+    ".claude/templates/agenti-terminale/tools/Riapri-Sessione.ps1": "wipe",
+    ".claude/templates/agenti-terminale/tools/riserva-agenti.py": "riserva",
+    ".claude/templates/agenti-terminale/tools/Consumo-Agenti.ps1": "riserva"
+  },
+  "strumenti_condivisi": [
+    ".claude/templates/tools/cerca-pacchetto.py",
+    ".claude/templates/tools/check-account-hygiene.ps1",
+    ".claude/templates/tools/check-account-hygiene.sh",
+    ".claude/templates/tools/check-catalogo.py",
+    ".claude/templates/tools/check-copie-modelli.py",
+    ".claude/templates/tools/check-eol.py",
+    ".claude/templates/tools/check-raggiungibilita.py",
+    ".claude/templates/tools/check-visibilita.py",
+    ".claude/templates/tools/chiudi-sessione.ps1",
+    ".claude/templates/tools/chiudi-sessione.sh",
+    ".claude/templates/tools/claude-incognito.ps1",
+    ".claude/templates/tools/claude-incognito.sh",
+    ".claude/templates/tools/come-si-usa.py",
+    ".claude/templates/tools/controllo-rilascio.py",
+    ".claude/templates/tools/detect-ssh-profiles.py",
+    ".claude/templates/tools/gh-progetto.py",
+    ".claude/templates/tools/guida-grafica.py",
+    ".claude/templates/tools/installa-chiudi.sh",
+    ".claude/templates/tools/latest-screenshot.ps1",
+    ".claude/templates/tools/lint-cultura.py",
+    ".claude/templates/tools/lint-doc-references.py",
+    ".claude/templates/tools/lint-md-commands.py",
+    ".claude/templates/tools/lint-md-tables.py",
+    ".claude/templates/tools/lint-strumenti.py",
+    ".claude/templates/tools/misura-istruzioni.py",
+    ".claude/templates/tools/render-diagrams.mjs",
+    ".claude/templates/tools/retro-segnali.py",
+    ".claude/templates/tools/riferimento.py",
+    ".claude/templates/tools/rigenera_sicuro.py",
+    ".claude/templates/tools/stato-template.py",
+    ".claude/templates/tools/stato-vulnerabilita.py",
+    ".claude/templates/tools/test-agenti-terminale.py",
+    ".claude/templates/tools/test-documenti-personali.py",
+    ".claude/templates/tools/test-identita-personali.py",
+    ".claude/templates/tools/test_stato_vulnerabilita.py",
+    ".claude/templates/tools/trasporto-ssh.ps1",
+    ".claude/templates/tools/verifica-milestone.py",
+    ".claude/templates/tools/verifica-pacchetti.py",
+    ".claude/templates/tools/verifica-schede.py"
+  ]
+}

@@ -29,7 +29,12 @@ PACCHETTO = RADICE / ".claude" / "templates" / "agenti-terminale"
 PROVE = [
     ("riserva-agenti.py --autotest", [sys.executable, str(PACCHETTO / "tools" / "riserva-agenti.py"), "--autotest"]),
     ("tests/test_configura_progetti.py", [sys.executable, "-m", "unittest", "discover", "-s", str(PACCHETTO / "tests")]),
+    # Dal 2026-11-30: l'hook SessionEnd e il permesso dello scratchpad nelle radici Codex.
+    ("codex-account.py --autotest", [sys.executable, str(PACCHETTO / "tools" / "codex-account.py"), "--autotest"]),
 ]
+# Il wipe di Codex senza wrapper e la doppia esecuzione degli installatori, dal 2026-11-30, li lancia
+# verifica-parita.py --esegui come prove delle righe wipe e installazione della matrice.
+PROVE_POWERSHELL = ["test-temporanei-agenti.ps1"]
 
 
 def main():
@@ -40,10 +45,11 @@ def main():
         if not powershell:
             print("PowerShell non trovato")
             return 1
-        prove.append(("tests/test-temporanei-agenti.ps1", [
-            powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-            str(PACCHETTO / "tests" / "test-temporanei-agenti.ps1"),
-        ]))
+        for nome in PROVE_POWERSHELL:
+            prove.append(("tests/" + nome, [
+                powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                str(PACCHETTO / "tests" / nome),
+            ]))
     for nome, argomenti in prove:
         esito = subprocess.run(argomenti, capture_output=True, text=True,
                                encoding="utf-8", errors="replace")
