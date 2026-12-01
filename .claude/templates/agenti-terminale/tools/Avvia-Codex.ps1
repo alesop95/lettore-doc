@@ -204,6 +204,10 @@ catch { $segnale = $null }
 
 # --- Esecuzione -------------------------------------------------------------
 $codiceCodex = 0
+# La pulizia la fa questo wrapper all'uscita: l'hook SessionEnd dell'account, che copre le sessioni
+# avviate senza wrapper (codex-fine-sessione.ps1, dal 2026-11-30), la salta quando vede questa
+# variabile. Vale anche con -NoPulizia, che e' la scelta di non pulire.
+$env:AGENTI_PULIZIA_DAL_WRAPPER = '1'
 try {
   $tutti = @($argomenti) + @($Resto | Where-Object { $_ })
   if ($tutti.Count -gt 0) {
@@ -217,6 +221,7 @@ try {
 finally {
   if ($segnale) { Remove-Item -LiteralPath $segnale -Force -ErrorAction SilentlyContinue }
   if (Get-Command Congeda-PostaSessioni -ErrorAction SilentlyContinue) { Congeda-PostaSessioni }
+  Remove-Item Env:AGENTI_PULIZIA_DAL_WRAPPER -ErrorAction SilentlyContinue
   Remove-Item Env:PROJECT_AGENT_MAILBOX_ROOT,Env:PROJECT_AGENT_MAILBOX_ID,Env:PROJECT_AGENT_MAILBOX_TOOL,Env:PROJECT_TEMPLATE_ROOT -ErrorAction SilentlyContinue
   # Il finally copre anche Ctrl+C e un'uscita per errore, che sono i casi in cui
   # una pulizia messa in coda al blocco try non verrebbe mai eseguita.

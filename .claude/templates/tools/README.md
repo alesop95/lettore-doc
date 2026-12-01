@@ -392,7 +392,7 @@ Le lezioni che un progetto istanziato deve al template, visibili da entrambe le 
 python .claude/templates/tools/lezioni-template.py nuova "titolo" --testo "che cosa, misurato come"
 python .claude/templates/tools/lezioni-template.py controlla
 python .claude/templates/tools/lezioni-template.py raccogli
-python .claude/templates/tools/lezioni-template.py recepisci <progetto> L-001 --dove "file"
+python .claude/templates/tools/lezioni-template.py recepisci <progetto> L-001 --dove "file" --parita "<riga della matrice o nessuna: motivo>"
 ```
 
 ## fonti-a-monte.py

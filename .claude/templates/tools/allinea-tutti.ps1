@@ -600,7 +600,7 @@ try {
           if ($collisi) {
             $dataMarcatore = @(Invoca-Git $prj log -1 --format=%cd --date=format:%Y%m%d-%H%M%S -- .claude/allineamento-template.json) | Select-Object -First 1
             $nostri = Scritti-Prima $o.slug (Join-Path $base 'corse') $corsa ([string]$dataMarcatore)
-            $altrui = @($collisi | Where-Object { $nostri -notcontains $_ -and $_ -notlike '.agents/skills/*' })
+            $altrui = @($collisi | Where-Object { $nostri -notcontains $_ -and $_ -notlike '.agents/skills/*' -and $_ -notlike '.codex/*' })
             if (-not $altrui) { $o.avvisi += "albero sporco solo per la passata precedente non committata ($($collisi.Count) file): si completa"; $collisi = @() }
             else { $collisi = $altrui }
           }
@@ -613,26 +613,17 @@ try {
 
         if ($Applica -and $o.stato -eq 'da-allineare') {
           $codice = Misura $prj $json -Scrivi
-          # Gli adattatori Codex delle skill si rigenerano subito dopo la scrittura. Senza, un
-          # progetto che riceve una skill nuova si trovava la chiusura ferma su sync-codex-skills:
-          # misurato il 2026-10-19 su un progetto istanziato con cerca-pacchetto, segnalato da quel
-          # progetto. Lo strumento e' quello del template, che arriva in ogni progetto.
-          # Solo dove gli adattatori esistono gia': la prima corsa del 2026-10-20 li lanciava ovunque e
-          # ha creato da zero .agents/ in ventotto progetti che non avevano mai scelto Codex.
-          if ($codice -lt 2 -and ((Esiste $prj '.agents/skills' 'cartella') -or (Esiste $prj 'AGENTS.md' 'file'))) {
-            if (Test-Remoto $prj) {
-              $r = Dividi-Remoto $prj
-              $null = Esegui-Ssh $r.alias ('python3 ' + (Q "$($tplRemoti[$r.alias])/.claude/templates/tools/sync-codex-skills.py") + ' --project-root ' + (Q $r.percorso) + ' >/dev/null 2>&1')
-            }
-            else { $null = & python (Join-Path $tpl '.claude\templates\tools\sync-codex-skills.py') --project-root $prj 2>&1 }
-          }
+          # Gli adattatori Codex delle skill, AGENTS.md e .codex li genera allinea-dal-template.py
+          # nella stessa corsa, in ogni progetto e nel rapporto (dal 2026-11-30, parita' con Codex:
+          # PROJECT-SYSTEM.md sezione 25). Fino a quel giorno li rigenerava qui sync-codex-skills.py
+          # e solo dove .agents/skills o AGENTS.md esistevano gia'.
           $json2 = Join-Path $dirCorsa "$($o.slug).dopo.json"
           $codice2 = Misura $prj $json2
           # Cio' che era gia' sporco prima della scrittura non e' opera di questa passata:
           # senza questa sottrazione un progetto con lavoro in corso fuori dal perimetro
           # verrebbe marcato fuori-perimetro per modifiche che non ha fatto l'allineamento.
           $fuori = @((Sporchi $prj) | Where-Object { $o.sporchi -notcontains $_ } |
-            Where-Object { $_ -notmatch '^(\.claude|\.agents|tools|docs|\.githooks/pre-commit\.d)/' -and $_ -notin @('CLAUDE.md', 'AGENTS.md') })
+            Where-Object { $_ -notmatch '^(\.claude|\.agents|\.codex|tools|docs|\.githooks/pre-commit\.d)/' -and $_ -notin @('CLAUDE.md', 'AGENTS.md') })
           if ($codice -ge 2 -or $codice2 -ge 2 -or -not (Test-Path -LiteralPath $json2)) { $o.stato = 'errore-strumento' }
           else {
             $c2 = Conta (Leggi-Json $json2)

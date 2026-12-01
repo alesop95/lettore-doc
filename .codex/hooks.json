@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .claude/templates/tools/codex-ponte.py SessionStart",
+            "commandWindows": "python .claude/templates/tools/codex-ponte.py SessionStart",
+            "timeout": 180,
+            "statusMessage": "Hook di progetto da .claude/settings.json"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .claude/templates/tools/codex-ponte.py PreToolUse",
+            "commandWindows": "python .claude/templates/tools/codex-ponte.py PreToolUse",
+            "timeout": 30,
+            "statusMessage": "Hook di progetto da .claude/settings.json"
+          }
+        ]
+      }
+    ]
+  }
+}

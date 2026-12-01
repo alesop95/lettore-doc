@@ -304,7 +304,11 @@ function Remove-Percorso($percorso, $etichetta) {
   Scrivi "    rimosso $etichetta" 'DarkGray'
 }
 
-. (Join-Path $PSScriptRoot '..\..\tools\wipe-temporanei-perimetro.ps1')
+# La guardia sta accanto a questo script quando l'installatore lo copia in <CODEX_HOME>\hooks per
+# l'hook SessionEnd; nel template sta in .claude\templates\tools. Si cerca prima accanto.
+$guardiaPerimetro = Join-Path $PSScriptRoot 'wipe-temporanei-perimetro.ps1'
+if (-not (Test-Path -LiteralPath $guardiaPerimetro)) { $guardiaPerimetro = Join-Path $PSScriptRoot '..\..\tools\wipe-temporanei-perimetro.ps1' }
+. $guardiaPerimetro
 
 function Remove-TemporaneoCodex($percorso, $radice) {
   if (-not (Test-Path -LiteralPath $percorso)) { return }
@@ -579,6 +583,33 @@ foreach ($r in $radiciValide) {
   }
 }
 $env:CODEX_HOME = $null
+
+# --- scratchpad delle sessioni Codex, dal 2026-11-30 ----------------------------
+# Codex non assegna uno scratchpad: lo crea il ponte degli hook di progetto all'avvio, in
+# <temporanei>\codex\<progetto>\<sessione>\scratchpad, come Claude Code fa in Temp\claude. Si
+# toglie quello di ogni sessione che non e' viva in nessuna radice, comprese quelle non indicate
+# con -Account: una sessione aperta su un altro account non si tocca.
+$radiceScratch = Join-Path ([IO.Path]::GetTempPath()) 'codex'
+# Solo sul profilo vero: le prove girano con un USERPROFILE finto e non devono toccare gli scratchpad
+# delle sessioni vere, che starebbero sotto i temporanei veri e sembrerebbero tutte chiuse.
+$profiloVero = [IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\') -eq [IO.Path]::GetFullPath([Environment]::GetFolderPath('UserProfile')).TrimEnd('\')
+if ($profiloVero -and -not $QuarantenaProva -and (Test-Path -LiteralPath $radiceScratch)) {
+  Scrivi '' 'Gray'
+  Scrivi ("--- scratchpad di Codex: {0}" -f $radiceScratch) 'Cyan'
+  $viviOvunque = @{}
+  $tutteLeRadici = @(Get-ChildItem -LiteralPath $env:USERPROFILE -Directory -Force -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -like '.codex-account*' -or $_.Name -eq '.codex' })
+  foreach ($rr in $tutteLeRadici) { foreach ($k in (Get-ThreadVivi $rr.FullName).Keys) { $viviOvunque[$k] = $true } }
+  foreach ($prog in @(Get-ChildItem -LiteralPath $radiceScratch -Directory -Force -ErrorAction SilentlyContinue)) {
+    foreach ($ses in @(Get-ChildItem -LiteralPath $prog.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
+      if ($viviOvunque.ContainsKey($ses.Name)) { Scrivi ("    viva, non si tocca: {0}" -f $ses.FullName) 'DarkGray'; continue }
+      Remove-TemporaneoCodex $ses.FullName $radiceScratch
+    }
+    if (-not $DryRun -and -not (Get-ChildItem -LiteralPath $prog.FullName -Force -ErrorAction SilentlyContinue)) {
+      Remove-Item -LiteralPath $prog.FullName -Force -ErrorAction SilentlyContinue
+    }
+  }
+}
 
 # --- quinto store: dati delle attivita' fuori progetto -----------------------
 # Sta FUORI da ogni CODEX_HOME e non e' isolato per account: tutte le radici e

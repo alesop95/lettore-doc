@@ -150,7 +150,33 @@ else {
   Scrivi ("Prefissi        {0}  (passati a riga di comando)" -f ($Prefissi -join ', ')) 'Green'
 }
 
-if (-not $NienteDaPreservare -and (-not $Prefissi -or $Prefissi.Count -eq 0)) {
+# Dal 2026-11-30 l'installatore converge per contenuto, quindi riscrive il wipe anche quando la
+# copia installata esiste. Senza una scelta passata a riga di comando, la scelta resta quella che
+# l'installazione precedente aveva compilato: le righe di assegnamento si ereditano tali e quali,
+# compresa la scelta di non preservare niente, che dai soli prefissi tra apici non si legge.
+$sceltaEsplicita = $NienteDaPreservare -or ($Prefissi -and $Prefissi.Count -gt 0) -or ($PrefissiImpostazioni -and $PrefissiImpostazioni.Count -gt 0)
+function Righe-Compilate([string]$installato) {
+  $tenute = @{}
+  if (-not (Test-Path -LiteralPath $installato)) { return $tenute }
+  foreach ($riga in Get-Content -LiteralPath $installato) {
+    $t = $riga.TrimStart()
+    foreach ($chiave in '$keepPrefixes = ', '$keepPathPrefixes = ', '$allowEmptyKeep = ') {
+      if ($t.StartsWith($chiave) -and $riga -notmatch '<KEEP_PREFIXES>|<KEEP_PATH_PREFIXES>' -and -not $tenute.ContainsKey($chiave)) { $tenute[$chiave] = $riga }
+    }
+  }
+  return $tenute
+}
+$ereditabili = $false
+if (-not $sceltaEsplicita -and (-not $Prefissi -or $Prefissi.Count -eq 0)) {
+  $ereditabili = $true
+  foreach ($n in $Account) {
+    $c = Join-Path $env:USERPROFILE ".claude-account$n\hooks\session-end-wipe.ps1"
+    if (-not (Righe-Compilate $c).ContainsKey('$keepPrefixes = ')) { $ereditabili = $false }
+  }
+  if ($ereditabili) { Scrivi 'Prefissi        ereditati dalle installazioni presenti, riga per riga' 'Green' }
+}
+
+if (-not $NienteDaPreservare -and -not $ereditabili -and (-not $Prefissi -or $Prefissi.Count -eq 0)) {
   Scrivi '' 'Gray'
   Scrivi 'PREFISSI NON DETERMINATI. Non li invento, e non devi indovinarli tu.' 'Red'
   Scrivi 'Sono specifici della macchina, uno per ogni radice su cui vivono i progetti.' 'Yellow'
@@ -191,68 +217,81 @@ foreach ($r in $radici) {
   }
 
   # --- lo script di wipe, con i segnaposto sostituiti -----------------------
-  $serve = (-not (Test-Path -LiteralPath $dstWipe)) -or $Forza
-  if ($serve) {
-    if ($Verifica) { $azioni += 'wipe da installare' }
-    else {
-      # Sostituzione RIGA PER RIGA, non con -replace su tutto il file.
-      # Motivo, appurato sul campo: nella stringa di sostituzione di -replace i
-      # caratteri `$` sono riferimenti a gruppi di cattura, non testo letterale.
-      # Righe che contengono variabili PowerShell, come queste, escono mangiate
-      # e il file installato risulta malformato senza che nulla lo segnali.
-      $elenco = ($Prefissi | ForEach-Object { "'" + $_ + "'" }) -join ', '
-      $righe = Get-Content -LiteralPath $srcWipe
-      $nuove = New-Object System.Collections.Generic.List[string]
-      foreach ($riga in $righe) {
-        $t = $riga.TrimStart()
-        if ($t.StartsWith('$base = ') -and $riga.Contains('<CLAUDE_CONFIG_DIR>')) {
-          $nuove.Add('$base = ' + [char]39 + $r.Percorso + [char]39 + '   # <-- specifico di questo account')
-        }
-        elseif ($t.StartsWith('$keepPrefixes = ') -and $riga.Contains('<KEEP_PREFIXES>')) {
-          if ($NienteDaPreservare) {
-            $nuove.Add('$keepPrefixes = @()       # nessuna trascrizione si preserva: la memoria di progetto vive nel progetto')
-          }
-          else {
-            $nuove.Add('$keepPrefixes = @(' + $elenco + ')       # dischi con progetti di sviluppo su questa macchina')
-          }
-        }
-        elseif ($t.StartsWith('$keepPathPrefixes = ') -and $riga.Contains('<KEEP_PATH_PREFIXES>')) {
-          # Le voci 'projects' di .claude.json sono IMPOSTAZIONI, non conversazioni:
-          # si governano a parte, altrimenti svuotare le trascrizioni farebbe
-          # ricomparire il dialogo di fiducia a ogni progetto a ogni sessione.
-          if ($PrefissiImpostazioni -and $PrefissiImpostazioni.Count -gt 0) {
-            $elencoImp = ($PrefissiImpostazioni | ForEach-Object { [char]39 + $_ + [char]39 }) -join ', '
-            $nuove.Add('$keepPathPrefixes = @(' + $elencoImp + ')   # permessi e fiducia conservati per questi percorsi')
-          }
-          elseif ($NienteDaPreservare) {
-            $nuove.Add('$keepPathPrefixes = @()   # nulla conservato, nemmeno permessi e dialogo di fiducia')
-          }
-          else {
-            $nuove.Add('$keepPathPrefixes = @($keepPrefixes | ForEach-Object { $_.Substring(0,1) + ' + [char]39 + ':' + [char]39 + ' })')
-          }
-        }
-        elseif ($t.StartsWith('$allowEmptyKeep = ') -and $NienteDaPreservare) {
-          # Il template ha gia' la deroga esplicita all'insieme vuoto: si usa quella
-          # invece di introdurne una seconda. Copre entrambe le guardie, quella sul
-          # segnaposto mai compilato e quella su "nessuno slug corrisponde".
-          $nuove.Add('$allowEmptyKeep = $true   # scelta dichiarata: nessuna trascrizione si preserva')
-        }
-        else { $nuove.Add($riga) }
+  # Si compila sempre e si confronta con la copia installata: si riscrive se il contenuto
+  # differisce, cioe' quando il template e' cambiato, non solo quando la copia manca.
+  $eredita = if ($sceltaEsplicita) { @{} } else { Righe-Compilate $dstWipe }
+  # Sostituzione RIGA PER RIGA, non con -replace su tutto il file.
+  # Motivo, appurato sul campo: nella stringa di sostituzione di -replace i
+  # caratteri `$` sono riferimenti a gruppi di cattura, non testo letterale.
+  # Righe che contengono variabili PowerShell, come queste, escono mangiate
+  # e il file installato risulta malformato senza che nulla lo segnali.
+  $elenco = ($Prefissi | ForEach-Object { "'" + $_ + "'" }) -join ', '
+  $righe = Get-Content -LiteralPath $srcWipe
+  $nuove = New-Object System.Collections.Generic.List[string]
+  foreach ($riga in $righe) {
+    $t = $riga.TrimStart()
+    if ($t.StartsWith('$base = ') -and $riga.Contains('<CLAUDE_CONFIG_DIR>')) {
+      $nuove.Add('$base = ' + [char]39 + $r.Percorso + [char]39 + '   # <-- specifico di questo account')
+    }
+    elseif ($t.StartsWith('$keepPrefixes = ') -and $riga.Contains('<KEEP_PREFIXES>') -and $eredita.ContainsKey('$keepPrefixes = ')) {
+      $nuove.Add($eredita['$keepPrefixes = '])
+    }
+    elseif ($t.StartsWith('$keepPathPrefixes = ') -and $riga.Contains('<KEEP_PATH_PREFIXES>') -and $eredita.ContainsKey('$keepPathPrefixes = ')) {
+      $nuove.Add($eredita['$keepPathPrefixes = '])
+    }
+    elseif ($t.StartsWith('$allowEmptyKeep = ') -and $eredita.ContainsKey('$allowEmptyKeep = ')) {
+      $nuove.Add($eredita['$allowEmptyKeep = '])
+    }
+    elseif ($t.StartsWith('$keepPrefixes = ') -and $riga.Contains('<KEEP_PREFIXES>')) {
+      if ($NienteDaPreservare) {
+        $nuove.Add('$keepPrefixes = @()       # nessuna trascrizione si preserva: la memoria di progetto vive nel progetto')
       }
+      else {
+        $nuove.Add('$keepPrefixes = @(' + $elenco + ')       # dischi con progetti di sviluppo su questa macchina')
+      }
+    }
+    elseif ($t.StartsWith('$keepPathPrefixes = ') -and $riga.Contains('<KEEP_PATH_PREFIXES>')) {
+      # Le voci 'projects' di .claude.json sono IMPOSTAZIONI, non conversazioni:
+      # si governano a parte, altrimenti svuotare le trascrizioni farebbe
+      # ricomparire il dialogo di fiducia a ogni progetto a ogni sessione.
+      if ($PrefissiImpostazioni -and $PrefissiImpostazioni.Count -gt 0) {
+        $elencoImp = ($PrefissiImpostazioni | ForEach-Object { [char]39 + $_ + [char]39 }) -join ', '
+        $nuove.Add('$keepPathPrefixes = @(' + $elencoImp + ')   # permessi e fiducia conservati per questi percorsi')
+      }
+      elseif ($NienteDaPreservare) {
+        $nuove.Add('$keepPathPrefixes = @()   # nulla conservato, nemmeno permessi e dialogo di fiducia')
+      }
+      else {
+        $nuove.Add('$keepPathPrefixes = @($keepPrefixes | ForEach-Object { $_.Substring(0,1) + ' + [char]39 + ':' + [char]39 + ' })')
+      }
+    }
+    elseif ($t.StartsWith('$allowEmptyKeep = ') -and $NienteDaPreservare) {
+      # Il template ha gia' la deroga esplicita all'insieme vuoto: si usa quella
+      # invece di introdurne una seconda. Copre entrambe le guardie, quella sul
+      # segnaposto mai compilato e quella su "nessuno slug corrisponde".
+      $nuove.Add('$allowEmptyKeep = $true   # scelta dichiarata: nessuna trascrizione si preserva')
+    }
+    else { $nuove.Add($riga) }
+  }
+  $presente = if (Test-Path -LiteralPath $dstWipe) { @(Get-Content -LiteralPath $dstWipe) -join "`n" } else { $null }
+  if ($Forza -or $presente -ne ($nuove -join "`n")) {
+    if ($Verifica) { $azioni += $(if ($presente) { 'wipe da riallineare' } else { 'wipe da installare' }) }
+    else {
       Set-Content -LiteralPath $dstWipe -Value $nuove -Encoding UTF8
-      $azioni += 'wipe installato'
+      $azioni += $(if ($presente) { 'wipe riallineato' } else { 'wipe installato' })
     }
   }
 
   # --- il companion, copiato tale e quale ----------------------------------
-  $serveScrub = (-not (Test-Path -LiteralPath $dstScrub)) -or $Forza
+  function Diverso($src, $dst) { (-not (Test-Path -LiteralPath $dst)) -or ((Get-FileHash -LiteralPath $src).Hash -ne (Get-FileHash -LiteralPath $dst).Hash) }
+  $serveScrub = (Diverso $srcScrub $dstScrub) -or $Forza
   if ($serveScrub) {
     if ($Verifica) { $azioni += 'companion da copiare' }
     else { Copy-Item -LiteralPath $srcScrub -Destination $dstScrub -Force; $azioni += 'companion copiato' }
   }
 
   $dstPerimetro = Join-Path $hooksDir 'wipe-temporanei-perimetro.ps1'
-  if (-not (Test-Path -LiteralPath $dstPerimetro) -or $Forza) {
+  if ((Diverso $srcPerimetro $dstPerimetro) -or $Forza) {
     if ($Verifica) { $azioni += 'guardia temporanei da copiare' }
     else { Copy-Item -LiteralPath $srcPerimetro -Destination $dstPerimetro -Force; $azioni += 'guardia temporanei copiata' }
   }
@@ -272,7 +311,7 @@ foreach ($r in $radici) {
   # --- il resoconto dei residui, in sola lettura e senza configurazione -----
   # Lo legge il promemoria di chiusura dell'account e, nei progetti che non ne hanno una
   # copia in tools/, chiudi-sessione.ps1.
-  $serveStato = (-not (Test-Path -LiteralPath $dstStato)) -or $Forza
+  $serveStato = (Diverso $srcStato $dstStato) -or $Forza
   if ($serveStato) {
     if ($Verifica) { $azioni += 'resoconto da copiare' }
     else { Copy-Item -LiteralPath $srcStato -Destination $dstStato -Force; $azioni += 'resoconto copiato' }
@@ -313,13 +352,15 @@ foreach ($r in $radici) {
     # con l'hook ma senza quel permesso si riallinea senza bisogno di -Forza
     $hookOk = $hookOk -and (@(Select-String -LiteralPath $settings -Pattern 'pulisci-scratchpad' -SimpleMatch -ErrorAction SilentlyContinue).Count -gt 0)
   }
-  if ((-not $hookOk) -or $Forza) {
+  # La fusione e' idempotente per contenuto (scrive solo se cambia qualcosa), quindi fuori dalla
+  # sola lettura si lancia sempre: un comando del wipe cambiato si riallinea senza -Forza.
+  if ((-not $hookOk) -or $Forza -or -not $Verifica) {
     if ($Verifica) { $azioni += 'settings.json da aggiornare' }
     elseif (-not $node) { Scrivi ("  {0}: node non disponibile, settings.json non aggiornato" -f $r.Nome) 'Yellow' }
     elseif (-not (Test-Path -LiteralPath $merge)) { Scrivi ("  {0}: manca merge-claude-settings.js" -f $r.Nome) 'Yellow' }
     else {
-      & node $merge $settings $dstWipe | Out-Null
-      if ($LASTEXITCODE -eq 0) { $azioni += 'settings.json aggiornato' }
+      $esitoMerge = @(& node $merge $settings $dstWipe)
+      if ($LASTEXITCODE -eq 0) { if (-not ($esitoMerge -match '^invariato')) { $azioni += 'settings.json aggiornato' } }
       else { Scrivi ("  {0}: fusione di settings.json FALLITA, file lasciato intatto" -f $r.Nome) 'Red' }
     }
   }

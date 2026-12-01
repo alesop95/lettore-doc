@@ -23,7 +23,7 @@ quali sue lezioni sono chiuse, senza che il template scriva nel progetto.
     python .claude/templates/tools/lezioni-template.py nuova "titolo" --testo "che cosa, misurato come"
     python .claude/templates/tools/lezioni-template.py controlla          # nel progetto, avvisa e non blocca
     python .claude/templates/tools/lezioni-template.py raccogli           # nel template, a inizio sessione
-    python .claude/templates/tools/lezioni-template.py recepisci <progetto> L-001 --dove "file"
+    python .claude/templates/tools/lezioni-template.py recepisci <progetto> L-001 --dove "file" --parita "<riga della matrice o nessuna: motivo>"
     python .claude/templates/tools/lezioni-template.py --autotest
 
 `controlla` esce sempre con 0, salvo `--rigoroso`: una lezione non ancora risalita
@@ -269,7 +269,7 @@ def cmd_raccogli(template: Path, solo_locali: bool = False, compatto: bool = Fal
         print("     cioe' se resta vera tolti i nomi propri e se non e' gia' nella testa di chi lavora bene;")
         print("  3. se passa, attuarla qui nel template, dove la lezione diventa codice o norma;")
         print("  4. chiuderla con:")
-        print("     python .claude/templates/tools/lezioni-template.py recepisci %s %s --dove \"<file toccato>\""
+        print("     python .claude/templates/tools/lezioni-template.py recepisci %s %s --dove \"<file toccato>\" --parita \"<riga di parita-client.json>\""
               % (prog, voce["id"]))
         print("  5. propagarla ai progetti con la passata di allineamento.")
         print("  Se non passa le due domande si chiude lo stesso, dichiarando nel campo `dove` perche' no:")
@@ -279,12 +279,17 @@ def cmd_raccogli(template: Path, solo_locali: bool = False, compatto: bool = Fal
     return 1 if irraggiungibili else 0
 
 
-def cmd_recepisci(template: Path, progetto: str, ident: str, commit: str, dove: str) -> None:
+def cmd_recepisci(template: Path, progetto: str, ident: str, commit: str, dove: str, parita: str = "") -> None:
     f = template / RECEPITE
     dati = leggi_recepite(template)
     k = chiave(progetto)
     dati = [r for r in dati if not (r["progetto"] in (k, progetto) and r["id"] == ident)]
-    dati.append({"progetto": k, "id": ident, "commit": commit, "data": oggi(), "dove": dove})
+    voce = {"progetto": k, "id": ident, "commit": commit, "data": oggi(), "dove": dove}
+    # Dal 2026-11-30 (regola parita-client.md): la riga della matrice di parita' che attua la
+    # lezione in Claude Code e in Codex, oppure «nessuna: <motivo>». verifica-parita.py la esige.
+    if parita:
+        voce["parita"] = parita
+    dati.append(voce)
     dati.sort(key=lambda r: (r["progetto"], r["id"]))
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(dati, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -378,6 +383,9 @@ def main(argv=None) -> int:
     # `git log -1 -- .claude/templates/lezioni-recepite.json`.
     pr.add_argument("--commit", default="")
     pr.add_argument("--dove", default="")
+    pr.add_argument("--parita", default="",
+                    help="riga di .claude/templates/parita-client.json che attua la lezione in Claude Code e in "
+                         "Codex, oppure «nessuna: <motivo>»; obbligatoria dal 2026-11-30")
     a = p.parse_args(argv)
     if a.autotest:
         return autotest()
@@ -395,7 +403,12 @@ def main(argv=None) -> int:
         # momento non protegge piu' niente. Rumoroso e non bloccante, come gli altri.
         return 0 if a.hook else esito
     if a.comando == "recepisci":
-        cmd_recepisci(radice, a.progetto, a.id, a.commit, a.dove)
+        if not a.parita.strip():
+            print("recepisci: manca --parita. Ogni lezione entra con la versione per Claude Code e per Codex: "
+                  "indicare la riga di .claude/templates/parita-client.json che la attua in entrambi, oppure "
+                  "--parita \"nessuna: <motivo>\" se non tocca il comportamento di un client.", file=sys.stderr)
+            return 2
+        cmd_recepisci(radice, a.progetto, a.id, a.commit, a.dove, a.parita.strip())
         print("recepita %s %s" % (a.progetto, a.id))
         return 0
     p.print_help()

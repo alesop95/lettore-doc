@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Toglie file e cartelle temporanei dentro lo scratchpad di una sessione di Claude Code.
+"""Toglie file e cartelle temporanei dentro lo scratchpad di una sessione di Claude Code o di Codex.
 
 La regola `.claude/rules/artefatti-temporanei.md` chiede a ogni sessione di cancellare i propri
 temporanei appena finito il lavoro, scratchpad compreso, e il wipe di fine sessione resta la rete
@@ -9,6 +9,12 @@ come `rm -rf / x/Temp/claude/a/scratchpad/b` le corrisponderebbe. Per questo il 
 questo strumento, e il perimetro lo controlla lui: ogni percorso, risolto senza seguire
 collegamenti verso l'esterno, deve stare strettamente dentro una cartella `scratchpad` che sta a
 sua volta sotto `<temporanei>/claude/`. Fuori da li' si ferma senza toccare niente.
+
+Dal 2026-11-30 vale identico per Codex, che uno scratchpad di sessione non lo assegna: lo crea il
+ponte degli hook all'avvio, `codex-ponte.py`, in `<temporanei>/codex/<progetto>/<sessione>/scratchpad`,
+e lo dichiara all'agente come fa Claude Code. Lo strumento accetta quindi le due radici, con la
+stessa forma, e il permesso per lanciarlo in Codex e' la regola `prefix_rule` che
+`Installa-Codex.ps1` scrive in `<CODEX_HOME>/rules/template.rules`.
 
     python .claude/templates/tools/pulisci-scratchpad.py <percorso> [<percorso> ...]
     python .claude/templates/tools/pulisci-scratchpad.py --a-vuoto <percorso>
@@ -25,22 +31,28 @@ import sys
 import tempfile
 
 
-def radice_claude(base=None):
-    return Path(os.path.realpath(base or os.path.join(tempfile.gettempdir(), 'claude')))
+CLIENT = ('claude', 'codex')
+
+
+def radice_claude(base=None, client='claude'):
+    return Path(os.path.realpath(base or os.path.join(tempfile.gettempdir(), client)))
 
 
 def dentro_scratchpad(percorso, base=None):
-    """Il percorso risolto, se sta strettamente dentro <base>/<progetto>/<sessione>/scratchpad/; altrimenti None."""
-    radice = radice_claude(base)
+    """Il percorso risolto, se sta strettamente dentro <base>/<progetto>/<sessione>/scratchpad/; altrimenti None.
+
+    Senza base si accettano le radici dei due client, <temporanei>/claude e <temporanei>/codex."""
     reale = Path(os.path.realpath(percorso))
-    try:
-        parti = reale.relative_to(radice).parts
-    except ValueError:
-        return None
-    # <progetto>/<sessione>/scratchpad/<almeno un elemento>
-    if len(parti) < 4 or parti[2] != 'scratchpad' or any(p in ('', '.', '..') for p in parti):
-        return None
-    return reale
+    for radice in ([radice_claude(base)] if base else [radice_claude(client=c) for c in CLIENT]):
+        try:
+            parti = reale.relative_to(radice).parts
+        except ValueError:
+            continue
+        # <progetto>/<sessione>/scratchpad/<almeno un elemento>
+        if len(parti) < 4 or parti[2] != 'scratchpad' or any(p in ('', '.', '..') for p in parti):
+            return None
+        return reale
+    return None
 
 
 def togli(percorsi, a_vuoto=False, base=None):
@@ -90,6 +102,14 @@ def autotest():
         atteso('a vuoto non toglie', togli([str(sp / 'prova')], a_vuoto=True, base=base) == 0 and (sp / 'prova').exists())
         atteso('toglie cartella e file dentro lo scratchpad', togli([str(sp / 'prova'), str(sp / 'file.txt')], base=base) == 0 and not (sp / 'prova').exists() and not (sp / 'file.txt').exists() and sp.exists())
         atteso('un percorso già assente non è un errore', togli([str(sp / 'prova')], base=base) == 0)
+    # le due radici reali, senza base: Codex ha la stessa forma di Claude Code
+    for client in CLIENT:
+        radice = radice_claude(client=client)
+        atteso("lo scratchpad di %s e' nel perimetro" % client,
+               dentro_scratchpad(os.path.join(str(radice), 'p', 's', 'scratchpad', 'f.txt')) is not None)
+        atteso("la radice di %s da sola e' fuori perimetro" % client, dentro_scratchpad(str(radice)) is None)
+    atteso("un terzo client sotto i temporanei e' fuori perimetro",
+           dentro_scratchpad(os.path.join(tempfile.gettempdir(), 'altro', 'p', 's', 'scratchpad', 'f')) is None)
     print('pulisci-scratchpad: %d casi, %d falliti' % (casi, falliti))
     return 1 if falliti else 0
 

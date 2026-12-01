@@ -111,7 +111,11 @@ lint-prosa.py|.claude/context|.claude/context/studio-didattico-master.md|0
 fix-accents.py|--check $m .||0
 fix-dashes.py|--check $m .||0
 fix-missing-accents.py|--check $m .||0
-sync-codex-skills.py|--project-root . --check|.agents/skills|0
+codex-parita.py|--project-root . --check||0
+verifica-parita.py|--esegui||1
+verifica-parita.py|--autotest||1
+codex-ponte.py|--autotest||1
+codex-parita.py|--autotest||1
 verifica-link-progetto.py|--check --senza-rete|tools/verifica-link-progetto.json|0
 check-copie-modelli.py|||1
 check-catalogo.py|||1
@@ -137,7 +141,11 @@ else
     while IFS='|' read -r nome argomenti serve solobundle; do
         [ "$solobundle" = 1 ] && [ $bundle = 0 ] && continue
         [ -n "$serve" ] && [ ! -e "$serve" ] && continue
-        p="$(trova "$nome")"; [ -n "$p" ] || continue
+        p="$(trova "$nome")"
+        # Dal 2026-11-30 il controllo di parita' con Codex gira in ogni progetto, e nei progetti lo
+        # strumento sta nella copia dei modelli, non in tools/.
+        [ -n "$p" ] || { [ "$nome" = codex-parita.py ] && [ -f ".claude/templates/tools/$nome" ] && p=".claude/templates/tools/$nome"; }
+        [ -n "$p" ] || continue
         # shellcheck disable=SC2086
         uscita="$("$python" "$p" $argomenti 2>&1)"; rc=$?
         if [ $rc = 0 ]; then
