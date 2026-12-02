@@ -540,7 +540,15 @@ foreach ($r in $radiciValide) {
     $codice = $LASTEXITCODE
     $ErrorActionPreference = $precedente
     if ($codice -ne 0) {
-      Scrivi ("    non eliminata {0} (uscita {1}): {2}" -f $s.Id, $codice, $uscita) 'Yellow'
+      # Il 2026-12-01 codex 0.172 ha risposto "failed to delete session" su sette sessioni il cui
+      # rollout, misurato poco dopo, non c'era piu'. Il codice di uscita da solo non dice se la
+      # sessione resta: lo dice il file, e solo se il file c'e' ancora l'errore e' vero.
+      if (-not (Test-Path -LiteralPath $s.File)) {
+        Scrivi ("    eliminata sessione {0} (codex delete ha risposto con un errore, ma il file non c'e' piu')" -f $s.Id) 'DarkGray'
+        continue
+      }
+      $prima = ($uscita -split "`r?`n" | Where-Object { $_ -match '\S' } | Select-Object -First 1)
+      Scrivi ("    non eliminata {0} (uscita {1}): {2}" -f $s.Id, $codice, $prima) 'Yellow'
       continue
     }
     Scrivi ("    eliminata sessione {0}" -f $s.Id) 'DarkGray'

@@ -54,7 +54,8 @@ PONTE = ".claude/templates/tools/codex-ponte.py"
 EVENTI = ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact",
           "Stop", "SubagentStart", "SubagentStop", "SessionEnd")
 # Il tempo massimo di Codex per il ponte: copre gli hook di Claude, che girano in parallelo.
-TIMEOUT = {"SessionStart": 180, "PreToolUse": 30, "PostToolUse": 60}
+# Codex 0.172 riduce a 3 secondi il timeout di SessionEnd: si scrive il limite che vale davvero.
+TIMEOUT = {"SessionStart": 180, "PreToolUse": 30, "PostToolUse": 60, "SessionEnd": 3}
 
 
 def _modulo(nome: str, file: str):

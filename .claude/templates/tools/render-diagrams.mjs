@@ -6,7 +6,9 @@
 //   node tools/render-diagrams.mjs                 # rende .claude/context/diagrams/*.mmd
 //   node tools/render-diagrams.mjs <cartella>      # rende <cartella>/*.mmd
 //
-// Prerequisiti: Node e un browser Chromium-based di sistema (Edge o Chrome).
+// Prerequisiti: Node e, su Windows, chrome-headless-shell di Playwright; in sua
+// assenza un browser Chromium-based di sistema (Edge o Chrome), con il rischio di
+// blocco dell'account descritto sopra findHeadlessShell.
 // La prima esecuzione scarica via npx i soli script di mermaid-cli (pochi MB),
 // mai un browser: il download del Chromium e disattivato e si usa quello locale.
 //
@@ -23,9 +25,28 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(__dirname, '..')
 const diagramsDir = resolve(process.argv[2] ?? join(repoRoot, '.claude', 'context', 'diagrams'))
 
+// Su Windows si preferisce chrome-headless-shell di Playwright, se installato
+// (npx playwright install chromium-headless-shell). msedge.exe e chrome.exe, a ogni
+// avvio su un profilo nuovo, provano un accesso a Windows con password vuota: ogni
+// diagramma conta come un tentativo fallito e sei di fila bloccano l'account per i
+// minuti della policy di blocco (diagnosi del 2026-12-02, regola browser-senza-finestra).
+function findHeadlessShell () {
+  if (process.platform !== 'win32') return undefined
+  const root = join(process.env['LOCALAPPDATA'] || '', 'ms-playwright')
+  if (!existsSync(root)) return undefined
+  const found = readdirSync(root)
+    .filter((d) => /^chromium_headless_shell-\d+$/.test(d))
+    .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+    .map((d) => join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'))
+    .filter((p) => existsSync(p))
+  return found[found.length - 1]
+}
+
 function findBrowser () {
   const fromEnv = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH
   if (fromEnv && existsSync(fromEnv)) return fromEnv
+  const shell = findHeadlessShell()
+  if (shell) return shell
   const pf = process.env['ProgramFiles'] || 'C:/Program Files'
   const pf86 = process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)'
   const local = process.env['LOCALAPPDATA'] || ''

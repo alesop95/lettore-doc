@@ -70,6 +70,7 @@ MARCATORE_BUNDLE = os.path.join(".claude", "PROMPT-nuovo-progetto.md")
 # Le capacità che non si scelgono, con il motivo. Aggiungerne una è una decisione: significa
 # dichiarare che vale in ogni progetto e che nessun gate deve proporla.
 SEMPRE_ATTIVE = {
+    "regola:browser-senza-finestra": "browser automatici senza il Chrome o l'Edge di sistema, che a ogni profilo nuovo bruciano un tentativo di accesso a Windows: vale in ogni progetto che stampi, catturi o renda pagine",
     "regola:artefatti-temporanei": "destinazione esplicita e pulizia delle copie di consegna, in ogni progetto",
     "regola:chat-non-e-memoria": "persistenza di ciò che nasce in sessione, vale in ogni progetto",
     "regola:git-commands-format": "forma dei comandi consegnati all'utente, vale in ogni progetto",

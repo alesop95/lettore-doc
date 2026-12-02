@@ -2,7 +2,9 @@
 
 ## render-diagrams.mjs
 
-Rende i diagrammi Mermaid di `.claude/context/diagrams/*.mmd` nei corrispondenti `.svg`, riusando il browser Chromium-based già installato sul sistema (Edge o Chrome). Non scarica il Chromium di Puppeteer: il download e disattivato e si punta al browser locale, così la generazione resta snella e ogni progetto e autonomo.
+Rende i diagrammi Mermaid di `.claude/context/diagrams/*.mmd` nei corrispondenti `.svg`, riusando un browser Chromium già installato. Non scarica il Chromium di Puppeteer: il download è disattivato e si punta al browser locale, così la generazione resta snella e ogni progetto è autonomo.
+
+Su Windows il primo candidato è `chrome-headless-shell` di Playwright, e solo in sua assenza Edge o Chrome. La ragione sta nella regola `.claude/rules/browser-senza-finestra.md`: il browser di sistema, a ogni avvio su un profilo nuovo, prova un accesso a Windows con password vuota, e qui parte un avvio per diagramma, quindi sei diagrammi bastavano a bloccare l'account.
 
 Uso:
 
@@ -16,7 +18,7 @@ Per rendere una cartella diversa:
 node tools/render-diagrams.mjs <cartella>
 ```
 
-Prerequisiti: Node e un browser Edge o Chrome. Alla prima esecuzione `npx` scarica i soli script di mermaid-cli, mai un browser. Se l'autorilevamento del browser fallisce, forzalo con la variabile d'ambiente `PUPPETEER_EXECUTABLE_PATH` puntata all'eseguibile di Edge o Chrome.
+Prerequisiti: Node e, su Windows, `chrome-headless-shell`, che si installa con `npx playwright install chromium-headless-shell`; altrimenti un browser Edge o Chrome. Alla prima esecuzione `npx` scarica i soli script di mermaid-cli, mai un browser. Se l'autorilevamento del browser fallisce, forzalo con la variabile d'ambiente `PUPPETEER_EXECUTABLE_PATH` puntata all'eseguibile di Edge o Chrome.
 
 I `.svg` prodotti sono versionati accanto ai `.mmd` sorgente, secondo l'anatomia canonica del sistema di progetto.
 

@@ -284,7 +284,13 @@ function Chiudi-ProgettoUpstream([string]$prj, [string]$rapporto, [string]$messa
         # portare centinaia di percorsi.
         for ($i = 0; $i -lt $s.miei.Count; $i += 60) {
           $blocco = @($s.miei[$i..([Math]::Min($i + 59, $s.miei.Count - 1))])
-          Invoca-Git $prj add -- @blocco | Out-Null
+          # -f perche' un progetto puo' ignorare .claude/ e tracciarne solo alcuni file:
+          # su un file tracciato dentro una cartella ignorata git add lo mette in stage ma
+          # esce con 1, e il 2026-12-01 ha lasciato un progetto a meta' (stage preesistente
+          # alla corsa dopo). I percorsi vengono da git status senza --ignored, che non
+          # elenca mai un file ignorato non tracciato: -f non aggiunge niente che il
+          # progetto escluda.
+          Invoca-Git $prj add -f -- @blocco | Out-Null
           if ($LASTEXITCODE -ne 0) { $r.esito = 'git add fallito'; return $r }
         }
         if (-not (Verifica-Risoluzioni $prj)) { $r.esito = 'risoluzione incoerente'; return $r }
@@ -360,6 +366,20 @@ function Esegui-Autotest {
     Prova "il file nuovo dentro una cartella nuova entra nel commit" ($dentro -contains '.claude/norme/nuova.md')
     Prova "il file di un'altra sessione resta fuori dal commit" (-not ($dentro -contains 'suo.md'))
     Prova "i file lasciati fuori si contano e si dichiarano" ($rA.lasciati -eq 1 -and $rA.file -eq 2)
+
+    # 3a. un progetto che ignora .claude/ e ne traccia alcuni file: il commit si fa
+    $ign = Nuovo-Repo 'claude-ignorata'
+    Scrivi $ign '.gitignore' ".claude/`n"; Scrivi $ign '.claude/PROJECT-SYSTEM.md' "prima`n"
+    & git -C $ign add .gitignore | Out-Null; & git -C $ign add -f .claude/PROJECT-SYSTEM.md | Out-Null
+    & git -C $ign commit -q -m 'base' | Out-Null
+    Scrivi $ign '.claude/PROJECT-SYSTEM.md' "dopo`n"; Scrivi $ign '.claude/rules/nuova.md' "nuova`n"
+    $rapIgn = Rapporto (Join-Path $radice 'ign.json') @(
+      @{ file = '.claude/PROJECT-SYSTEM.md'; template = '.claude/PROJECT-SYSTEM.md'; esito = 'VECCHIO' },
+      @{ file = '.claude/rules/nuova.md'; template = '.claude/rules/nuova.md'; esito = 'NUOVO' })
+    $rIgn = Chiudi-Progetto $ign $rapIgn $MSG $true 1 $false $true $null
+    $dentroIgn = @(& git -C $ign show --name-only --pretty=format: HEAD | Where-Object { $_ })
+    Prova "con .claude/ ignorata il file tracciato entra nel commit" ($rIgn.esito -eq 'committato' -and $dentroIgn -contains '.claude/PROJECT-SYSTEM.md')
+    Prova "con .claude/ ignorata il file nuovo resta fuori, come il progetto vuole" (-not ($dentroIgn -contains '.claude/rules/nuova.md'))
 
     # 3b. il registro delle risoluzioni a mano entra nel commit dell'allineamento
     $h = Nuovo-Repo 'risolti'

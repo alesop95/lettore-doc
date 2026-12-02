@@ -14,14 +14,14 @@ Le fonti stanno qui per ruolo, cioè per ciò che il template ne fa, e la colonn
 |---|---|---|---|---|
 | Skill, agenti, comandi e plugin | 24 | 13 | 11 | 0 |
 | Server MCP | 22 | 17 | 5 | 0 |
-| Strumenti, programmi e servizi | 76 | 70 | 3 | 3 |
+| Strumenti, programmi e servizi | 77 | 71 | 3 | 3 |
 | Librerie | 29 | 21 | 8 | 0 |
 | Fonti di norme e guide | 11 | 4 | 5 | 2 |
 | Cataloghi e indici | 9 | 1 | 7 | 1 |
 | Ispirazioni e crediti | 7 | 7 | 0 | 0 |
 | Candidati e alternative | 129 | 78 | 34 | 17 |
 | Fonti di scouting | 2 | 2 | 0 | 0 |
-| Totale | 309 | | | |
+| Totale | 310 | | | |
 
 ## Skill, agenti, comandi e plugin
 
@@ -159,6 +159,7 @@ Programmi a riga di comando, applicazioni, contenitori e servizi da installare s
 | [npm:ccusage](https://www.npmjs.com/package/ccusage) | Strumento eseguito via npx da Consumo-Agenti.ps1 del pacchetto agenti-terminale per leggere il consumo dei due agenti dai file di sessione. | agenti-terminale | `.claude/templates/agenti-terminale/tools/Consumo-Agenti.ps1` | versione | 20.0.51, 2026-11-16 |
 | [npm:claude-mem](https://www.npmjs.com/package/claude-mem) | Memoria semantica persistente cross-sessione elencata dal catalogo come strumento esterno. | catalogo | `.claude/templates/PACKAGES.md` | versione | 15.19.0, 2026-11-16 |
 | [npm:impeccable](https://www.npmjs.com/package/impeccable) | CLI che installa e aggiorna la skill impeccable nel progetto, indicata dalla riga di catalogo; nessun file nel template. | catalogo | `.claude/templates/PACKAGES.md` | versione | 4.9.2, 2026-11-16 |
+| [npm:playwright](https://www.npmjs.com/package/playwright) | CLI di Playwright che installa chrome-headless-shell, il motore senza finestra richiesto dalla regola browser-senza-finestra e preferito da render-diagrams.mjs. | tools | `.claude/templates/tools/README.md` | versione | 1.65.2, 2026-12-02 |
 | [pypi:cisco-ai-skill-scanner](https://pypi.org/project/cisco-ai-skill-scanner/) | Scanner di sicurezza per pacchetti di skill, installato con uv dal pacchetto scientific-skills prima di adottare skill esterne | scientific-skills | `.claude/templates/scientific-skills/README.md` | versione | 2.3.2, 2026-10-27 |
 | [pypi:graphifyy](https://pypi.org/project/graphifyy/) | Pacchetto PyPI con cui si installa graphify (uv tool install graphifyy), consigliato dal catalogo. | catalogo | `.claude/templates/PACKAGES.md` | versione | 0.9.111, 2026-11-16 |
 | [pypi:headroom-ai](https://pypi.org/project/headroom-ai/) | Proxy locale di compressione del contesto elencato dal catalogo come strumento esterno, installato con pip. | catalogo | `.claude/templates/PACKAGES.md` | versione | 0.44.0, 2026-11-16 |
