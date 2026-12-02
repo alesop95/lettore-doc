@@ -2914,6 +2914,17 @@
       "data": "2026-11-16"
     },
     {
+      "id": "npm:playwright",
+      "pacchetto": "tools",
+      "scheda": ".claude/templates/tools/README.md",
+      "ruolo": "strumenti",
+      "motivo": "CLI di Playwright che installa chrome-headless-shell, il motore senza finestra richiesto dalla regola browser-senza-finestra e preferito da render-diagrams.mjs.",
+      "controllo": "versione",
+      "verificato": "1.65.2",
+      "licenza": "Apache-2.0",
+      "data": "2026-12-02"
+    },
+    {
       "id": "npm:rea-agents",
       "pacchetto": "catalogo",
       "scheda": ".claude/templates/PACKAGES.md",

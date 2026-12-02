@@ -1,0 +1,76 @@
+/*
+  privato-tecnico-sobrio.css - gemello CSS di privato-tecnico-sobrio.json.
+
+  Design system privato del proprietario, riallineato il 2026-12-02 alla palette e ai
+  caratteri del CV del proprietario, come lo rende pdflatex. Lo usano le pagine HTML e i PDF
+  stampati da HTML dei progetti privati che non hanno un design proprio dichiarato.
+  I valori devono restare uguali a quelli del file .json accanto: se ne cambia uno,
+  si cambiano entrambi.
+
+  Caratteri: Lato e Roboto Slab installati nel sistema (su questa macchina vengono da
+  TinyTeX), con ripieghi di sistema. La stampa in PDF passa da chrome-headless-shell,
+  regola browser-senza-finestra.
+
+  Uso: <link rel="stylesheet" href="<percorso>/privato-tecnico-sobrio.css">, oppure il
+  contenuto incollato in un <style> quando il documento deve essere autonomo.
+*/
+
+:root {
+  --pts-navy: #091F3A;       /* titoli */
+  --pts-scuro: #172B45;      /* testo ed enfasi */
+  --pts-medio: #3D5A8C;      /* testo secondario, didascalie */
+  --pts-accento: #2E4A7D;    /* accenti e collegamenti */
+  --pts-filetto: #8AA7CC;    /* filetti sotto i titoli e bordi */
+  --pts-fondo-tenue: #F2F4F7;/* fondi di tabella e di riquadro */
+  --pts-carta: #FFFFFF;
+
+  --pts-font-titoli: "Roboto Slab", "Rockwell", Georgia, serif;
+  --pts-font-testo: "Lato", "Segoe UI", Arial, sans-serif;
+  --pts-font-codice: Consolas, "Cascadia Mono", "Courier New", monospace;
+}
+
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  background: var(--pts-carta);
+  color: var(--pts-scuro);
+  font-family: var(--pts-font-testo);
+  font-size: 11pt;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--pts-font-titoli);
+  font-weight: 700;
+  color: var(--pts-navy);
+  line-height: 1.2;
+  break-after: avoid;
+}
+h1 { font-size: 26pt; margin: 0 0 6mm; }
+h2 { font-size: 16pt; margin: 8mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--pts-filetto); text-transform: uppercase; letter-spacing: .02em; }
+h3 { font-size: 13pt; margin: 6mm 0 2mm; color: var(--pts-accento); }
+h4 { font-size: 11pt; margin: 4mm 0 1.5mm; }
+
+p, li { margin: 0 0 2.5mm; }
+strong { color: var(--pts-scuro); }
+em { color: var(--pts-scuro); }
+small, figcaption, .nota { color: var(--pts-medio); font-size: 9pt; }
+
+a { color: var(--pts-accento); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+code, pre, kbd { font-family: var(--pts-font-codice); font-size: 10pt; }
+pre { background: var(--pts-fondo-tenue); border-left: 3px solid var(--pts-filetto); padding: 3mm 4mm; overflow-x: auto; }
+:not(pre) > code { background: var(--pts-fondo-tenue); padding: 0 .3em; }
+
+table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 10pt; }
+th { text-align: left; color: var(--pts-navy); background: var(--pts-fondo-tenue); border-bottom: 1px solid var(--pts-filetto); padding: 2mm 2.5mm; }
+td { border-bottom: 1px solid #D9E2EE; padding: 2mm 2.5mm; vertical-align: top; }
+tr { break-inside: avoid; }
+
+blockquote { margin: 3mm 0; padding: 1mm 0 1mm 4mm; border-left: 3px solid var(--pts-accento); color: var(--pts-medio); }
+hr { border: 0; border-top: 1px solid var(--pts-filetto); margin: 6mm 0; }
+img, svg { max-width: 100%; }

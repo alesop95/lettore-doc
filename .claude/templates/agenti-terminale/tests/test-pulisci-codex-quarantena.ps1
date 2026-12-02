@@ -63,6 +63,25 @@ try {
   Write-Host 'avvio vivo'
   Atteso 'con il processo del segnale vivo non si copia niente' (-not (Test-Path -LiteralPath $quar))
   Atteso 'il segnale di un avvio vivo resta' (Test-Path -LiteralPath $segnaleVivo)
+
+  # 2026-12-01: codex 0.172 risponde "failed to delete session" e intanto toglie il rollout.
+  # Un codex finto fa lo stesso; l'esito si legge dal file, non dal codice di uscita.
+  Remove-Item -LiteralPath $segnaleVivo -Force -ErrorAction SilentlyContinue
+  $null = Rollout '01a1dddd-0000-7000-8000-000000000004' (Get-Date).AddHours(-2)
+  $finto = Join-Path $T 'codex-finto'
+  New-Item -ItemType Directory -Force -Path $finto | Out-Null
+  Set-Content -LiteralPath (Join-Path $finto 'codex.cmd') -Encoding ascii -Value @(
+    '@echo off',
+    'for /r "%CODEX_HOME%\sessions" %%f in (*%2*) do del "%%f"',
+    'echo Error: failed to delete session 1>&2',
+    'exit /b 1')
+  $pathPrima = $env:PATH
+  $env:PATH = $finto + ';' + $env:PATH
+  try { $testo = Esegui } finally { $env:PATH = $pathPrima }
+  Write-Host 'errore di codex delete con il file tolto'
+  Atteso 'una sessione tolta nonostante l''errore si dice eliminata' ($testo -match "eliminata sessione 01a1dddd[^\r\n]*non c'e' piu'")
+  Atteso 'e non compare fra le non eliminate' ($testo -notmatch 'non eliminata 01a1dddd')
+  if ($testo -notmatch 'eliminata sessione 01a1dddd') { Write-Host $testo }
 }
 finally { Remove-Item -LiteralPath $T -Recurse -Force -ErrorAction SilentlyContinue }
 Write-Host ("test-pulisci-codex-quarantena: {0} casi, {1} falliti" -f $script:casi, $script:falliti)

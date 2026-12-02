@@ -1,11 +1,11 @@
 {
   "nome": "privato-tecnico-sobrio",
-  "descrizione": "Design system privato del proprietario, scelto il 2026-10-19: documentazione da senior engineer, il registro di un design doc o di una RFC interna. Titoli in Inter, testo serif in Georgia, un solo accento blu ardesia.",
-  "font_titoli": "Inter",
-  "font_testo": "Georgia",
-  "colore_titoli": "1F3A5F",
-  "colore_testo": "1A1A1A",
+  "descrizione": "Design system privato del proprietario, scelto il 2026-10-19 per la documentazione da senior engineer e riallineato il 2026-12-02 alla palette e ai caratteri del CV del proprietario, come lo rende pdflatex: titoli in Roboto Slab, testo in Lato, blu navy per i titoli, blu scuro per il testo, SoftBlue per accenti e collegamenti. Gemello per le pagine HTML: privato-tecnico-sobrio.css.",
+  "font_titoli": "Roboto Slab",
+  "font_testo": "Lato",
+  "colore_titoli": "091F3A",
+  "colore_testo": "172B45",
   "font_codice": "Consolas",
   "dimensioni": {"Title": 26, "Heading 1": 20, "Heading 2": 16, "Heading 3": 13, "Normal": 11, "Code": 10},
-  "colori_slide": {"dk1": "#1A1A1A", "lt1": "#FFFFFF", "dk2": "#1F3A5F", "lt2": "#F2F4F7", "accent1": "#1F3A5F", "accent2": "#5B7189", "hlink": "#1F3A5F"}
+  "colori_slide": {"dk1": "#172B45", "lt1": "#FFFFFF", "dk2": "#091F3A", "lt2": "#F2F4F7", "accent1": "#2E4A7D", "accent2": "#8AA7CC", "hlink": "#2E4A7D"}
 }

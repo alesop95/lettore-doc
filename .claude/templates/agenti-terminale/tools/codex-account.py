@@ -45,8 +45,13 @@ def comando(script: Path, radice: Path) -> str:
     return f'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{s}" -Radice "{r}"'
 
 
+# Codex 0.172 riduce a 3 secondi il timeout di un hook SessionEnd e lo segnala in /hooks come
+# problema: si scrive il limite che vale davvero, e lo script esce in meno di mezzo secondo.
+TIMEOUT_FINE = 3
+
+
 def voce_wipe(script: Path, radice: Path) -> dict:
-    return {"hooks": [{"type": "command", "command": comando(script, radice), "timeout": 30,
+    return {"hooks": [{"type": "command", "command": comando(script, radice), "timeout": TIMEOUT_FINE,
                        "statusMessage": "Wipe di fine sessione, dopo l'uscita"}]}
 
 
@@ -98,6 +103,9 @@ def autotest() -> int:
         script = radice / "hooks" / NOME_SCRIPT
         caso("la verifica trova da fare e non scrive", applica(radice, script, True) and not (radice / "rules" / "template.rules").exists())
         caso("la prima corsa scrive", len(applica(radice, script, False)) == 2)
+        scritto = json.loads((radice / "hooks.json").read_text(encoding="utf-8"))
+        caso("il timeout dell'hook SessionEnd non supera i 3 secondi di Codex",
+             all(h.get("timeout", 0) <= 3 for g in scritto["hooks"]["SessionEnd"] for h in g["hooks"]))
         foto = {p.name: p.read_bytes() for p in radice.rglob("*") if p.is_file()}
         caso("la seconda corsa non cambia niente", applica(radice, script, False) == [] and
              foto == {p.name: p.read_bytes() for p in radice.rglob("*") if p.is_file()})
