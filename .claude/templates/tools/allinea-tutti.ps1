@@ -100,7 +100,10 @@ git o python3, o su cui il template non arriva, si elenca fra quelli da guardare
 Il registro vive in _notes/allineamento/registro.json del template, ignorato da
 git perche contiene percorsi di progetti; ogni corsa lascia accanto log, rapporti
 JSON e righe del consenso. Commit e push restano manuali, progetto per progetto;
-memoria e conflitti veri si chiudono con una sessione nel progetto.
+memoria e conflitti veri si chiudono con una sessione nel progetto. Un progetto
+locale la cui cartella non esiste piu, ritirato o inglobato in un altro, esce dal
+registro alla corsa successiva; i remoti restano, perche un host spento non e una
+cartella sparita.
 
 Codici di uscita: 0 tutto allineato o applicato, 1 qualche progetto da guardare,
 2 guardia iniziale fallita.
@@ -284,6 +287,16 @@ function Scritti-Prima([string]$slug, [string]$cartellaCorse, [string]$esclusa =
   return , @($out | Sort-Object -Unique)
 }
 
+# Le voci del registro di progetti locali la cui cartella non esiste piu', perche' ritirati
+# o inglobati in un altro: escono dal registro, altrimenti chiudi-allineamento li cercherebbe
+# a ogni passata come da riprendere (caso del 2026-12-02). I remoti non si toccano: un host
+# spento non e' una cartella sparita. Restituisce le chiavi tolte.
+function Pota-Registro($registro) {
+  $tolte = @($registro.Keys | Where-Object { -not (Test-Remoto $_) -and -not (Test-Path -LiteralPath $_) } | Sort-Object)
+  foreach ($k in $tolte) { $registro.Remove($k) }
+  return , $tolte
+}
+
 function Collisione($esitiPrima, $sporchi) {
   # Un CONFLITTO non viene scritto, quindi non puo' mescolarsi a niente; gli altri esiti
   # azionabili si', RIMOSSO compreso, perche' la passata gira con --rimuovi.
@@ -398,6 +411,9 @@ if ($Autotest) {
   Caso "l'apice singolo si cita senza aprire la stringa" @("'a'\''b'") (Q "a'b")
   Caso 'un progetto remoto si divide in alias e percorso' @('vm-a', '/opt/x') (@((Dividi-Remoto 'ssh://vm-a/opt/x/') | ForEach-Object { $_.alias; $_.percorso }))
   Caso 'un percorso locale non e remoto' @($false) (Test-Remoto 'D:\progetto')
+  $regFinto = @{ $PSScriptRoot = 'presente'; (Join-Path $PSScriptRoot 'progetto-inglobato-xyz') = 'sparito'; 'ssh://vm-spenta/opt/x' = 'remoto' }
+  $toltiFinti = Pota-Registro $regFinto
+  Caso 'il registro perde la cartella sparita e tiene presenti e remoti' @((Join-Path $PSScriptRoot 'progetto-inglobato-xyz'), 2) @($toltiFinti + $regFinto.Count)
   $elencoFinto = @{ 'ssh://vm-b' = 'host intero'; 'ssh://vm-a/opt/x' = 'progetto'; 'd:\locale' = 'locale' }
   Caso "l'host escluso copre tutti i suoi progetti" @('host intero') (In-Elenco $elencoFinto 'ssh://VM-B/home/y')
   Caso 'un progetto remoto si trova per percorso' @('progetto') (In-Elenco $elencoFinto 'ssh://vm-a/opt/x')
@@ -437,7 +453,7 @@ if ($Autotest) {
   Caso 'le righe vuote in mezzo all uscita si conservano' @('a', '', 'b') (Esegui-Con-Limite $psExe @('-NoProfile', '-Command', "'a'; ''; 'b'"))
   Caso 'un argomento con uno spazio resta un argomento solo' @('"c:\un percorso\x"', 'semplice') @((Cita-Win 'c:\un percorso\x'), (Cita-Win 'semplice'))
   Write-Host ''
-  Write-Host "$(27 - $rossi) casi superati su 27"
+  Write-Host "$(28 - $rossi) casi superati su 28"
   Remove-Item -LiteralPath $blocco -Force -ErrorAction SilentlyContinue
   exit $(if ($rossi) { 1 } else { 0 })
 }
@@ -535,9 +551,12 @@ try {
       $statoEscluso = @(& python @statoArgs 2>&1)
       $o.avvisi += ($statoEscluso -join ' ')
     }
+    # Un worktree si salta per costruzione, approvato o no: prima veniva chiesto
+    # come remoto da confermare, e undici worktree di un sito restavano in sospeso
+    # per una decisione che non c'era da prendere (caso del 2026-12-02).
+    elseif ((Esiste $prj '.git' 'file') -and -not $IncludiAlberi) { $o.stato = 'albero-secondario' }
     elseif ((Test-Remoto $prj) -and -not (In-Elenco $approvati $prj)) { $o.stato = 'da-confermare' }
     elseif (-not (Esiste $prj '.git')) { $o.stato = 'non-git' }
-    elseif ((Esiste $prj '.git' 'file') -and -not $IncludiAlberi) { $o.stato = 'albero-secondario' }
     else {
       $radiciPrj = @(Invoca-Git $prj rev-list --max-parents=0 HEAD)
       if ($radiciPrj | Where-Object { $tplRadici -contains $_ }) { $o.stato = 'clone-del-template' }
@@ -731,6 +750,8 @@ try {
     Log ('  {0}: {1}; rilievi aperti={2}' -f $o.percorso, $sicurezza.stato, @($sicurezza.rilievi_aperti).Count)
   }
   Log 'Il codice di uscita della passata riguarda l allineamento; i verdetti di sicurezza sono separati nel registro.'
+
+  foreach ($k in (Pota-Registro $registro)) { Log "tolto dal registro: $k (cartella sparita)" }
 
   # --- sintesi ----------------------------------------------------------------
   [System.IO.File]::WriteAllText($fileRegistro, ($registro | ConvertTo-Json -Depth 5), $utf8)

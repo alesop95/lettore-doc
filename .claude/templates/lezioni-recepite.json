@@ -1183,6 +1183,46 @@
     "dove": ".claude/skills/alberi-di-lavoro/RIFERIMENTO.md: i controlli di chiudi in un albero secondario"
   },
   {
+    "progetto": "9546cca6109b",
+    "id": "L-059",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/gate-pacchetti/SKILL.md: voci decise dai fatti registrate dall'agente, domande solo sulle voci del proprietario",
+    "parita": "skill"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-061",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/prove-che-misurano/RIFERIMENTO.md: la condizione attesa di una casella scritta con il codice si rilegge con il proprietario",
+    "parita": "skill"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-062",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/prove-che-misurano/RIFERIMENTO.md: una verifica in un registro porta l'intervallo di tempo",
+    "parita": "skill"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-067",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/rules/git-commands-format.md: dopo il push l'esito della CI lo legge l'agente, e i comandi si scrivono nella scheda della CI",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-068",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/pipeline-app/RIFERIMENTO.md: ripetere un'installazione di sistema nella CI, apt con tempo massimo e sudo pkill fra i tentativi",
+    "parita": "skill"
+  },
+  {
     "progetto": "9781581909d7",
     "id": "L-001",
     "commit": "",
