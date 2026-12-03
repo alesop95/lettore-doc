@@ -44,7 +44,9 @@ quale versione del template viene quella riga.
 
 Guardie: template repository git; registro presente; per ogni progetto, cartella
 esistente, repository git, branch in uscita, rapporto leggibile. Un progetto che
-non passa una guardia viene elencato e saltato, senza fermare gli altri.
+non passa una guardia viene elencato e saltato, senza fermare gli altri. Fa
+eccezione la cartella locale sparita, cioe un progetto ritirato o inglobato in un
+altro: non e lavoro da riprendere, si dichiara e con -Applica esce dal registro.
 
 Codici di uscita: 0 se non resta niente da fare, 1 se qualche progetto e da
 riprendere o da guardare a mano, 2 se una guardia iniziale non passa.
@@ -482,6 +484,21 @@ function Esegui-Autotest {
     & git -C $ripetuto diff --cached --quiet
     Prova "l'anteprima della CLI non mette file in stage" ($LASTEXITCODE -eq 0)
 
+    # 3f-bis. Un progetto applicato la cui cartella e' sparita (ritirato o inglobato
+    # in un altro, caso del 2026-12-02) non resta da riprendere per sempre: l'anteprima
+    # lo dichiara, -Applica lo toglie dal registro. -Solo su un nome inesistente tiene
+    # fuori dal commit i progetti delle prove successive.
+    $sparito = Join-Path $radice 'progetto-inglobato'
+    $regProva[$sparito] = @{stato='applicato';rapporto=(Join-Path $dopoDir 'prj.json');template_commit='abc1234';misurato_il=(Get-Date).ToString('s')}
+    [IO.File]::WriteAllText((Join-Path $tplProva '_notes/allineamento/registro.json'),(ConvertTo-Json $regProva -Depth 6),$utf8)
+    $cliSparito = (& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Template $tplProva -SaltaPush 2>&1 | Out-String)
+    Prova "l'anteprima dichiara la cartella sparita senza metterla da riprendere" ($cliSparito -match 'cartella sparita, la toglie dal registro' -and $cliSparito -notmatch 'progetto-inglobato\s+\(cartella sparita')
+    $null = (& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Template $tplProva -Solo 'nessun-progetto-cosi' -SaltaPush -Applica 2>&1 | Out-String)
+    $regDopo = Get-Content -LiteralPath (Join-Path $tplProva '_notes/allineamento/registro.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Prova "-Applica toglie dal registro la cartella sparita" (-not ($regDopo.PSObject.Properties.Name -contains $sparito))
+    Prova "-Applica lascia nel registro i progetti presenti" ($regDopo.PSObject.Properties.Name -contains $ripetuto)
+    $regProva.Remove($sparito)
+
     # 3g. Una tornata remota successiva non deve nascondere le consegne locali
     # ancora non committate. Il caso 3f aveva un solo allineato nella coorte piu
     # recente e lasciava verde proprio il filtro che perdeva le altre coorti.
@@ -690,6 +707,10 @@ $esclusioni = Leggi-Elenco (Join-Path $Template '_notes/allineamento/esclusi.txt
 # I vecchi allineato del registro possono riferirsi a copie non piu presenti.
 $ultimaCorsa = @($registro.Values | Where-Object { $_.stato -in @('applicato', 'allineato') -and $_.rapporto } | ForEach-Object { Split-Path $_.rapporto -Parent } | Sort-Object | Select-Object -Last 1)
 $voci = @()
+# Un progetto locale la cui cartella non esiste piu', perche' ritirato o inglobato in un altro,
+# non e' lavoro da riprendere: si dichiara e, con -Applica, esce dal registro (caso del
+# 2026-12-02). I remoti restano: un host irraggiungibile non e' una cartella sparita.
+$spariti = @()
 foreach ($k in ($registro.Keys | Sort-Object)) {
   $v = $registro[$k]
   if ($v.stato -notin @('applicato', 'allineato')) { continue }
@@ -699,10 +720,22 @@ foreach ($k in ($registro.Keys | Sort-Object)) {
     $daChiudere = Smista $k $v.rapporto
     if ($daChiudere.miei.Count -eq 0) { continue }
   }
+  if ($k -notlike 'ssh://*' -and -not (Test-Path -LiteralPath $k)) { $spariti += $k; continue }
   $nome = Nome-Progetto $k
   if ($Solo -and -not ($Solo | Where-Object { $nome -like "*$_*" })) { continue }
   if ($Escludi | Where-Object { $nome -like "*$_*" }) { continue }
   $voci += [pscustomobject]@{ percorso = $k; nome = $nome; rapporto = $v.rapporto; commit = $v.template_commit; misurato = $v.misurato_il }
+}
+if ($spariti) {
+  foreach ($s in $spariti) {
+    if ($Applica) { Write-Host "tolto dal registro: $s (cartella sparita)" }
+    else { Write-Host "cartella sparita, la toglie dal registro -Applica: $s" }
+  }
+  if ($Applica) {
+    foreach ($s in $spariti) { $registro.Remove($s) }
+    [IO.File]::WriteAllText($fileRegistro, ($registro | ConvertTo-Json -Depth 5), $utf8)
+  }
+  Write-Host ''
 }
 if (-not $voci) { Write-Host 'nessun progetto applicato o allineato nel registro: niente da chiudere'; exit 0 }
 

@@ -2,30 +2,18 @@
 
 <!-- generato da allinea-dal-template.py -->
 
-Commit a monte: `f8fad53c4f5587e418404a69a18f223c2c7771b8`. File interessati dalla passata: 20. Commit e push del progetto restano manuali.
+Commit a monte: `7d3354e24f7e688af884fbfde318cb987143326e`. File interessati dalla passata: 8. Commit e push del progetto restano manuali.
 
 | Esito | File |
 |---|---|
-| VECCHIO | `.claude/PROJECT-SYSTEM.md` |
-| NUOVO | `.claude/rules/browser-senza-finestra.md` |
-| VECCHIO | `.claude/rules/parita-client.md` |
-| VECCHIO | `.claude/skills/craft-apps/SKILL.md` |
-| VECCHIO | `.claude/skills/riprendi/SKILL.md` |
-| VECCHIO | `.claude/templates/agenti-terminale/tests/test-codex-fine-sessione.ps1` |
-| VECCHIO | `.claude/templates/agenti-terminale/tests/test-pulisci-codex-quarantena.ps1` |
-| VECCHIO | `.claude/templates/agenti-terminale/tools/Pulisci-Codex.ps1` |
-| VECCHIO | `.claude/templates/agenti-terminale/tools/codex-account.py` |
-| VECCHIO | `.claude/templates/agenti-terminale/tools/codex-fine-sessione.ps1` |
-| VECCHIO | `.claude/templates/craft-apps/README.md` |
-| NUOVO | `.claude/templates/craft-apps/stili/privato-tecnico-sobrio.css` |
-| VECCHIO | `.claude/templates/craft-apps/stili/privato-tecnico-sobrio.json` |
-| VECCHIO | `.claude/templates/fonti-a-monte.json` |
-| VECCHIO | `.claude/templates/fonti-a-monte.md` |
-| VECCHIO | `.claude/templates/tools/README.md` |
-| VECCHIO | `.claude/templates/tools/check-raggiungibilita.py` |
+| VECCHIO | `.claude/norme/git-commands-format.md` |
+| VECCHIO | `.claude/rules/git-commands-format.md` |
+| VECCHIO | `.claude/skills/gate-pacchetti/SKILL.md` |
+| VECCHIO | `.claude/skills/prove-che-misurano/RIFERIMENTO.md` |
+| MERGE | `.claude/templates/craft-apps/README.md` |
+| VECCHIO | `.claude/templates/lezioni-recepite.json` |
+| VECCHIO | `.claude/templates/tools/allinea-tutti.ps1` |
 | VECCHIO | `.claude/templates/tools/chiudi-allineamento.ps1` |
-| VECCHIO | `.claude/templates/tools/codex-parita.py` |
-| VECCHIO | `.claude/templates/tools/render-diagrams.mjs` |
 
 Conflitti ancora da risolvere: 0.
 
