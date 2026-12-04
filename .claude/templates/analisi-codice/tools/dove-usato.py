@@ -252,7 +252,8 @@ def collegati(trovati, termini):
 
 
 def cella(s, n=150):
-    s = s.replace("`", "'").replace("|", "/")
+    # il generatore comprime gli spazi del codice inline: si comprimono qui, o il giro non chiude
+    s = re.sub(r"\s+", " ", s.replace("`", "'").replace("|", "/")).strip()
     return s if len(s) <= n else s[:n - 1] + "…"
 
 

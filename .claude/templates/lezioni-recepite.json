@@ -1223,6 +1223,30 @@
     "parita": "skill"
   },
   {
+    "progetto": "9546cca6109b",
+    "id": "L-069",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/pipeline-app/RIFERIMENTO.md: una ripetizione nella CI protegge tutti i passi di rete, tetto dalla misura, prova che conta i passi",
+    "parita": "skill"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-070",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": "docs/filone-sviluppo-google.md: filone Sviluppo su Google, isolamento per progetto di una CLI con più account e scelta dell'account",
+    "parita": "nessuna: filone documentale, lo strumento non è ancora nel template"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-071",
+    "commit": "",
+    "data": "2026-12-03",
+    "dove": ".claude/skills/prove-che-misurano/RIFERIMENTO.md: un esecutore finto non vede gli argomenti che il programma vero rifiuta, prova con --help sul programma installato",
+    "parita": "skill"
+  },
+  {
     "progetto": "9781581909d7",
     "id": "L-001",
     "commit": "",
