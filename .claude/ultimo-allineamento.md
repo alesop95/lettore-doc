@@ -2,18 +2,14 @@
 
 <!-- generato da allinea-dal-template.py -->
 
-Commit a monte: `7d3354e24f7e688af884fbfde318cb987143326e`. File interessati dalla passata: 8. Commit e push del progetto restano manuali.
+Commit a monte: `b68a687eb9037ff6127bff0c7c93f75cb8ab857d`. File interessati dalla passata: 4. Commit e push del progetto restano manuali.
 
 | Esito | File |
 |---|---|
-| VECCHIO | `.claude/norme/git-commands-format.md` |
-| VECCHIO | `.claude/rules/git-commands-format.md` |
-| VECCHIO | `.claude/skills/gate-pacchetti/SKILL.md` |
 | VECCHIO | `.claude/skills/prove-che-misurano/RIFERIMENTO.md` |
-| MERGE | `.claude/templates/craft-apps/README.md` |
+| VECCHIO | `.claude/templates/analisi-codice/tools/dove-usato.py` |
 | VECCHIO | `.claude/templates/lezioni-recepite.json` |
-| VECCHIO | `.claude/templates/tools/allinea-tutti.ps1` |
-| VECCHIO | `.claude/templates/tools/chiudi-allineamento.ps1` |
+| VECCHIO | `.claude/templates/tools/session-end-wipe.ps1` |
 
 Conflitti ancora da risolvere: 0.
 

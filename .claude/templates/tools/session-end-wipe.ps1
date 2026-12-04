@@ -135,9 +135,15 @@ try {
   # nessuno chiude, per esempio da una shell Bash, ReadToEnd aspetterebbe per sempre. E'
   # successo il 2026-10-09 durante le prove, con il wipe fermo per oltre sei minuti.
   # Claude Code scrive il payload e chiude l'ingresso subito, quindi due secondi bastano.
+  # Il lettore non e' [Console]::In: in Windows PowerShell e' un lettore sincronizzato la
+  # cui versione asincrona gira in modo sincrono, quindi Wait(2000) tornava solo alla
+  # chiusura dell'ingresso e il limite non scattava mai. Misurato il 2026-12-03: con un
+  # ingresso chiuso dopo 15 secondi l'attesa finiva a 15 secondi, e i controlli del
+  # template lanciati da Bash restavano fermi oltre venti minuti su questa riga. Uno
+  # StreamReader sullo stream grezzo legge davvero in un altro thread.
   $ingresso = $null
   if ([Console]::IsInputRedirected) {
-    $lettura = [Console]::In.ReadToEndAsync()
+    $lettura = (New-Object System.IO.StreamReader([Console]::OpenStandardInput())).ReadToEndAsync()
     if ($lettura.Wait(2000)) { $ingresso = $lettura.Result }
   }
   if ($ingresso) {
