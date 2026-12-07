@@ -1,11 +1,11 @@
 ---
-generated-from-commit: 979d674
+generated-from-commit: f6b88d0
 generated-from-branch: main
 generated-date: 2026-06-17
 covers-paths:
   - scripts/export_to_taxonomy.py
   - scripts/generate_taxonomy_index.py
-last-verified-commit: fee90a6
+last-verified-commit: 9a7f9a1
 source-doc: GUIDA-TECNICA.md
 ---
 
