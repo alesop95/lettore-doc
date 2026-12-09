@@ -237,7 +237,7 @@ def leggi_impronta(testo):
         if m:
             d[m.group(1)] = m.group(2).strip()
     for chiave in ("commit", "albero"):
-        if chiave not in X:
+        if chiave not in d:
             return None
     for chiave in ("modificati", "non_tracciati"):
         try:

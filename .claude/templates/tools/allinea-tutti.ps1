@@ -414,7 +414,7 @@ if ($Autotest) {
   $regFinto = @{ $PSScriptRoot = 'presente'; (Join-Path $PSScriptRoot 'progetto-inglobato-xyz') = 'sparito'; 'ssh://vm-spenta/opt/x' = 'remoto' }
   $toltiFinti = Pota-Registro $regFinto
   Caso 'il registro perde la cartella sparita e tiene presenti e remoti' @((Join-Path $PSScriptRoot 'progetto-inglobato-xyz'), 2) @($toltiFinti + $regFinto.Count)
-  $elencoFinto = @{ 'ssh://vm-b' = 'host intero'; 'ssh://vm-a/opt/x' = 'progetto'; 'X:\locale' = 'locale' }
+  $elencoFinto = @{ 'ssh://vm-b' = 'host intero'; 'ssh://vm-a/opt/x' = 'progetto'; 'd:\locale' = 'locale' }
   Caso "l'host escluso copre tutti i suoi progetti" @('host intero') (In-Elenco $elencoFinto 'ssh://VM-B/home/y')
   Caso 'un progetto remoto si trova per percorso' @('progetto') (In-Elenco $elencoFinto 'ssh://vm-a/opt/x')
   Caso "un progetto nuovo su un host noto non e approvato" @($null) (In-Elenco $elencoFinto 'ssh://vm-a/opt/nuovo')
