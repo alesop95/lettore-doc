@@ -109,13 +109,13 @@ $ErrorActionPreference = 'Stop'
 #  Il segnaposto e' deliberatamente non funzionante. NON inventare questi valori:
 #  si leggono, con `.\scripts\Pulisci-Codex.ps1 -Lista`, che funziona anche ora.
 #  Sono specifici della macchina, uno per ogni radice su cui vivono i progetti.
-#  Su Windows hanno la forma 'X:\' o 'E:\'; su un'altra macchina sarebbero altri,
+#  Su Windows hanno la forma 'X:\' o 'Y:\'; su un'altra macchina sarebbero altri,
 #  e un insieme sbagliato non produce un errore ma un magazzino vuoto.
 # =============================================================================
 #  Dal 2026-10-09 l'insieme e' VUOTO per scelta dichiarata, come nel wipe di
 #  Claude Code: la memoria di un progetto vive nel progetto, e una sessione che
 #  sopravvive nella radice e' memoria fuori dal progetto che nessuno rileggera'.
-#  Fino ad allora conteneva 'X:\' ed 'E:\', compilati il 2026-09-21. Chi vuole
+#  Fino ad allora conteneva le due radici di disco, compilate il 2026-09-21. Chi vuole
 #  conservare qualcosa compila i prefissi e mette $nienteDaPreservare a $false.
 $prefissiDaPreservare = @()
 $nienteDaPreservare = $true

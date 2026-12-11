@@ -3,7 +3,7 @@ function Prepara-PostaSessioni([string]$Agente, [int]$Account, [string]$Progetto
   # La cassetta registra il percorso del progetto in un posto che ogni sessione della macchina legge,
   # e che il wipe non tocca. Fuori da un progetto istanziato dal template non si apre affatto: il
   # 2026-11-17 un avvio da una cartella di documenti privati ne ha scritto il nome nella cassetta,
-  # leggibile anche dalle sessioni dei progetti aziendali (decisione del proprietario, stesso giorno).
+  # leggibile anche dalle sessioni dei progetti di lavoro (decisione del proprietario, stesso giorno).
   if (-not (Test-Path -LiteralPath (Join-Path $Progetto '.claude\PROJECT-SYSTEM.md'))) {
     Write-Host 'Cartella fuori dai progetti del template: nessuna cassetta, niente scritto fuori da qui.' -ForegroundColor DarkGray
     return $null
@@ -11,9 +11,9 @@ function Prepara-PostaSessioni([string]$Agente, [int]$Account, [string]$Progetto
   $tool = Join-Path $PSScriptRoot 'posta-sessioni.py'
   if (-not (Test-Path -LiteralPath $tool)) { throw "Manca la cassetta comune: $tool" }
   # La cassetta vive in territorio del sistema operativo, fuori da entrambi i dischi di
-  # progetto: una cassetta condivisa fra progetti aziendali e personali non puo' stare sul
+  # progetto: una cassetta condivisa fra progetti di lavoro e personali non puo' stare sul
   # disco di uno dei due lati. Decisione del proprietario del 2026-11-09, dopo che la guardia
-  # di perimetro di un progetto aziendale ha trovato la cassetta fuori perimetro (L-019).
+  # di perimetro di un progetto di lavoro ha trovato la cassetta fuori perimetro (L-019).
   # ProgramData non e' guardato da nessuno script di pulizia di fine sessione, vale per tutta
   # la macchina e concede a un utente standard di creare e possedere la propria sottocartella.
   # Il percorso non e' scritto a mano in un file tracciato: viene dalla variabile d'ambiente.

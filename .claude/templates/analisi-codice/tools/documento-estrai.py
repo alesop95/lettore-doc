@@ -226,7 +226,7 @@ PROVA = """<html><head><title>Documento di prova</title><style>x</style></head><
 <div class="utility"><span class="label muta">Etichetta</span></div>
 <div class="nav"><span class="marchio">Prova</span><span class="label muta">Revisione 0</span></div>
 <main><section>
-<div class="eyebrow"><svg class="pin" viewBox="0 0 11 11"><path d="M5.5 0l1.6 3.4L11 4z" fill="#3D5A8C"/></svg><span class="label">Occhiello</span></div>
+<div class="eyebrow"><svg class="pin" viewBox="0 0 11 11"><path d="M5.5 0l1.6 3.4L11 4z" fill="currentColor"/></svg><span class="label">Occhiello</span></div>
 <h1>Titolo<br>spezzato</h1>
 <p class="standfirst">Sommario della prova.</p>
 <div class="riquadro"><h3>Titolo del riquadro</h3><p>Corpo del riquadro.</p></div>

@@ -17,7 +17,7 @@
 // vecchia del wipe che non la passa resta corretta.
 //
 // I prefissi sono PERCORSI, non slug: su Windows di norma la radice del disco dei
-// progetti di sviluppo ("D:", "E:"), su POSIX la radice della cartella di sviluppo
+// progetti di sviluppo ("X:", "Y:"), su POSIX la radice della cartella di sviluppo
 // ("/home/utente/dev"). Passarli come argomenti distinti, cosi' i percorsi con
 // spazi non richiedono accorgimenti. Il confronto e' case-insensitive: e' cio' che
 // serve su Windows, dove lo stesso progetto compare a volte come 'e:/x' e a volte

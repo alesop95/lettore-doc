@@ -11,7 +11,13 @@
  * modalita' auto rifiutava la cancellazione. Si aggiungono le voci mancanti a
  * permissions.allow, senza togliere ne' riordinare quelle presenti.
  *
- * Uso: node merge-claude-settings.js <percorso-settings.json> <percorso-script-wipe>
+ * Uso: node merge-claude-settings.js <percorso-settings.json> <percorso-script-wipe> [<percorso-posta-hook.py>]
+ *
+ * Con il terzo argomento (dal 2026-12-07) iscrive ogni sessione alla cassetta fra sessioni
+ * all'apertura e la congeda alla chiusura, qualunque sia il modo in cui la sessione parte:
+ * prima l'iscrizione la faceva solo il comando di avvio da terminale, e una sessione aperta
+ * dall'estensione di VS Code restava fuori. L'hook di posta si riconosce dal nome del file e
+ * si sostituisce, gli altri hook di apertura dell'utente restano.
  *
  * Si riceve il PERCORSO dello script, non il comando gia' composto: PowerShell
  * 5.1 mangia le virgolette annidate quando passa un argomento a un eseguibile
@@ -42,6 +48,7 @@ function fallisci(messaggio) {
 
 const percorso = process.argv[2];
 const percorsoWipe = process.argv[3];
+const percorsoPosta = process.argv[4] || '';
 
 if (!percorso || !percorsoWipe) {
   fallisci('uso: node merge-claude-settings.js <settings.json> <percorso-script-wipe>');
@@ -83,6 +90,18 @@ if (!impostazioni.hooks || typeof impostazioni.hooks !== 'object' || Array.isArr
 impostazioni.hooks.SessionEnd = [
   { hooks: [{ type: 'command', command: comandoHook }] }
 ];
+if (percorsoPosta) {
+  const posta = (azione) => 'python "' + percorsoPosta + '" ' + azione;
+  const altri = (Array.isArray(impostazioni.hooks.SessionStart) ? impostazioni.hooks.SessionStart : [])
+    .filter((g) => !JSON.stringify(g).includes('posta-hook.py'));
+  impostazioni.hooks.SessionStart = altri.concat([
+    { matcher: 'startup|resume', hooks: [{ type: 'command', command: posta('apertura') }] }
+  ]);
+  // Il congedo precede il wipe: il wipe legge la cassetta per sapere quali sessioni sono vive.
+  impostazioni.hooks.SessionEnd = [
+    { hooks: [{ type: 'command', command: posta('chiusura') }, { type: 'command', command: comandoHook }] }
+  ];
+}
 
 const permessiScratchpad = [
   'Bash(python .claude/templates/tools/pulisci-scratchpad.py:*)',
@@ -139,7 +158,28 @@ try {
       throw new Error('la chiave preesistente "' + k + '" e\' sparita');
     }
   }
-  fs.renameSync(temporaneo, percorso);
+  // Su Windows la sostituzione per rinomina fallisce con EPERM o EBUSY quando una sessione aperta
+  // di quell'account tiene il file aperto senza consentirne la cancellazione (2026-12-07, account2
+  // con sessioni che il proprietario non poteva chiudere). Si riprova qualche volta, poi si scrive
+  // il contenuto gia' verificato sul file esistente, che quel tipo di apertura consente, e si rilegge.
+  let sostituito = false;
+  for (let tentativo = 0; tentativo < 5 && !sostituito; tentativo++) {
+    try {
+      fs.renameSync(temporaneo, percorso);
+      sostituito = true;
+    } catch (e) {
+      if (e.code !== 'EPERM' && e.code !== 'EBUSY' && e.code !== 'EACCES') throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    }
+  }
+  if (!sostituito) {
+    fs.copyFileSync(temporaneo, percorso);
+    fs.unlinkSync(temporaneo);
+    if (fs.readFileSync(percorso, 'utf8') !== prodotto) {
+      throw new Error('la scrittura sul posto non ha prodotto il contenuto atteso');
+    }
+    console.log('nota: file occupato da un altro processo, scritto sul posto invece che per sostituzione');
+  }
 } catch (e) {
   try { if (fs.existsSync(temporaneo)) fs.unlinkSync(temporaneo); } catch (e2) { /* ignorato */ }
   fallisci('scrittura annullata: ' + e.message);

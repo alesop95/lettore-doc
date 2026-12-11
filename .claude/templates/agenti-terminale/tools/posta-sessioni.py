@@ -223,7 +223,7 @@ def indirizzo_di_prova():
 def rilevatore():
     """Carica i rilevatori del guard-rail sui dati di cliente, se stanno nell'albero.
 
-    La cassetta e' condivisa fra progetti aziendali e personali, quindi il controllo
+    La cassetta e' condivisa fra progetti di lavoro e personali, quindi il controllo
     sul contenuto non puo' dipendere dall'attenzione di chi scrive il messaggio: sta
     qui dentro, al momento del deposito. Gli schemi sono gli stessi del guard-rail,
     perche' due elenchi di schemi divergono e quello meno usato invecchia.
@@ -418,7 +418,7 @@ def autotest():
         prova("la scopa per eta' chiude i vivi piu' vecchi del limite", n == 1, n)
         prova("dopo la scopa non resta nessun vivo", elenco(d) == [], elenco(d))
         # Il controllo sul contenuto al deposito: la cassetta e' condivisa fra progetti
-        # aziendali e personali, e un messaggio con dati reali la fa uscire dal perimetro.
+        # di lavoro e personali, e un messaggio con dati reali la fa uscire dal perimetro.
         registra(d, "mittente", "claude", d)
         rotti = [
             ("un IBAN valido", "IBAN", "il conto e' " + iban_di_prova()),

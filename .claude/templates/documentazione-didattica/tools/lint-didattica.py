@@ -263,9 +263,15 @@ def voci_worklog_senza_didattica():
 # Le parole con cui una voce promette una scheda futura. L'elenco nasce dalle promesse vere trovate
 # nel work-log il 2026-10-05, non da un'ipotesi su come si potrebbe scrivere una promessa. Se ne
 # nasce una forma nuova, la si aggiunge qui con l'esempio che l'ha fatta nascere.
+# Dal 2026-12-10 anche le forme che in un progetto istanziato sono sfuggite per due mesi, lasciando il
+# controllo a dire «allineati» con una cinquantina di promesse aperte e un'intera finestra di lavoro
+# senza schede (L-112): «da scrivere», «rimandata», «per ora», «candidata», «resta da», «nessuna
+# ancora», «da valutare». Si guarda solo la parte della riga prima di **Al template:**, perché un
+# rinvio scritto lì riguarda il template e non la didattica.
 PROMESSA = re.compile(
     r"meriter|merita una|scheda futura|materiale di una scheda|nasceranno|si scriver|"
-    r"la scheda non si scrive|quando ci sar|argomenti gi",
+    r"la scheda non si scrive|quando ci sar|argomenti gi|"
+    r"da scrivere|rimandat|per ora|candidat|resta da|nessuna ancora|da valutare",
     re.IGNORECASE,
 )
 DICHIARAZIONE = re.compile(
@@ -283,7 +289,7 @@ def promesse(testo_worklog):
             titolo = m.group(1) + (f" ({m.group(2)})" if m.group(2) else "") + m.group(3)
             corrente = (m.group(1), m.group(2), titolo.strip()[:90])
             continue
-        if corrente and riga.startswith("**Didattica:**") and PROMESSA.search(riga):
+        if corrente and riga.startswith("**Didattica:**") and PROMESSA.search(riga.split("**Al template:**")[0]):
             esito.append(corrente)
     return esito
 
@@ -316,6 +322,18 @@ def self_test():
     prova("riconosce una promessa con soglia", ("2026-10-01", "4") in p, str(p))
     prova("riconosce una promessa in una voce senza numero", ("2026-09-28", None) in p, str(p))
     prova("negativo: una voce che non promette non apre debiti", len(p) == 2, str(p))
+    # Le forme che sono sfuggite per due mesi in un progetto istanziato (L-112 del 2026-12-10):
+    # «da scrivere», «rimandata», «nessuna per ora», «candidata», «resta da scrivere», «nessuna
+    # ancora», «da valutare». E il negativo che le accompagna: un «per ora» dopo **Al template:**
+    # parla del template, non della didattica.
+    forme = ["da scrivere, su richiesta", "rimandata alla scheda di fine giro", "nessuna per ora",
+             "candidata per una lezione a sé", "la riga del registro; resta da scrivere la lezione",
+             "nessuna ancora, la causa non è nota", "da valutare alla chiusura"]
+    log2 = "".join(f"## 2026-12-0{i + 1} ({i + 1}) - Forma\n\n**Didattica:** {f}.\n\n" for i, f in enumerate(forme))
+    log2 += "## 2026-12-09 (9) - Template\n\n**Didattica:** nessuna. **Al template:** nulla per ora, da valutare.\n"
+    p2 = [(d, n) for d, n, _ in promesse(log2)]
+    prova("riconosce le forme recenti di promessa", len([x for x in p2 if x[1] != "9"]) == len(forme), str(p2))
+    prova("negativo: un rinvio scritto dopo Al template non è una promessa didattica", ("2026-12-09", "9") not in p2, str(p2))
     aperte = promesse_aperte(log, [])
     prova("senza dichiarazioni le promesse restano aperte", len(aperte) == 2, str(aperte))
     aperte = promesse_aperte(log, ["<!-- promessa-mantenuta: 2026-10-01 (4) -->",

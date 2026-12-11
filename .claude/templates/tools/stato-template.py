@@ -313,10 +313,19 @@ def ricevuta(esiti, commit, attesi=None, gate=None):
         % (commit, len(written))
     )
     text += "| Esito | File |\n|---|---|\n"
-    text += "".join("| %s | `%s` |\n" % (e["esito"], e["file"]) for e in written)
+    # Un file RIMOSSO per definizione non esiste piu': la riga porta il marcatore che il
+    # controllo dei riferimenti riconosce, altrimenti ferma la chiusura del progetto su
+    # un documento che nessuno li' ha scritto; sta dentro l'ultima cella, perche' dopo la
+    # barra di chiusura la riga avrebbe una colonna in piu'. I conflitti sono voci di elenco: righe
+    # nude consecutive sono un paragrafo, e md-unwrap le unirebbe (L-096 di un progetto
+    # istanziato, 2026-12-09).
+    text += "".join(
+        "| %s | `%s`%s |\n" % (e["esito"], e["file"], " <!-- ref-assente -->" if e["esito"] == "RIMOSSO" else "")
+        for e in written
+    )
     text += "\nConflitti ancora da risolvere: %d.\n" % len(conflicts)
     if conflicts:
-        text += "\n" + "\n".join("`%s`" % p for p in conflicts) + "\n"
+        text += "\n" + "\n".join("- `%s`" % p for p in conflicts) + "\n"
     text += sezione_gate(gate)
     text += sezione_attese(attesi)
     return text

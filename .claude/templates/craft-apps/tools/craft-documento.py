@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -84,21 +85,35 @@ def c(nome: str, parametri: dict) -> list[str]:
     return ["--cmd", nome + "=" + json.dumps(parametri, ensure_ascii=False)]
 
 
-STILE_PRIVATO = Path(__file__).resolve().parent.parent / "stili" / "privato-tecnico-sobrio.json"
+# Nessun design system sta nel template: i pacchetti vivono nel magazzino di macchina, che
+# il progetto di stato della macchina riempie dalla parte non versionata del template e dichiara nella variabile
+# DESIGN_SYSTEMS_DEPOSITO; senza variabile vale .design-systems nel profilo. Ogni pacchetto
+# porta il proprio craft-stile.json, e piu' design system convivono assegnati a progetti diversi.
+DEPOSITO = Path(os.environ.get("DESIGN_SYSTEMS_DEPOSITO") or Path.home() / ".design-systems")
+STILE_PRIVATO = DEPOSITO / "privato-tecnico-sobrio" / "craft-stile.json"
 STILE_PROGETTO = Path(".claude") / "craft-stile.json"
-# Fuori da ogni repository: quale design system aziendale vale per quale dominio di posta
-# dell'identita' git. Esempio: {"azienda.example": "C:/Users/me/.design-systems/x/craft-stile.json"}.
-# Sta sulla macchina perche' un design aziendale non va copiato in un template pubblico.
+# Fuori da ogni repository: quale design system di lavoro vale per quale dominio di posta
+# dell'identita' git. Esempio: {"lavoro.example": "C:/Users/me/.design-systems/x/craft-stile.json"}.
+# Sta sulla macchina perche' un design di lavoro non va copiato in un template pubblico.
 MAPPA_IDENTITA = Path.home() / ".craft-apps" / "stili-per-identita.json"
 
 
 def stile_automatico(progetto: Path) -> tuple[Path, str]:
     """Quale file di stile vale qui, e perche'. Regola del proprietario, 2026-10-19: il design
     si sceglie dal repository e dalla sua identita', non dall'abitudine. Prima la scelta
-    esplicita del progetto; poi l'identita' git: un dominio dichiarato aziendale prende il suo
+    esplicita del progetto; poi l'identita' git: un dominio dichiarato di lavoro prende il suo
     design system, ogni altra identita' prende quello privato."""
     proprio = progetto / STILE_PROGETTO
     if proprio.is_file():
+        # Il progetto puo' nominare un design system invece di portarne i valori, con
+        # {"design_system": "<nome>"}: il nome si risolve nel magazzino di macchina, cosi' il
+        # repository dichiara l'assegnazione e nessun valore del marchio vi entra.
+        try:
+            nome = json.loads(proprio.read_text(encoding="utf-8")).get("design_system")
+        except (ValueError, AttributeError):
+            nome = None
+        if isinstance(nome, str) and nome:
+            return DEPOSITO / nome / "craft-stile.json", "design system " + nome + " assegnato dal progetto"
         return proprio, "scelto dal progetto in " + str(STILE_PROGETTO)
     r = subprocess.run(["git", "-C", str(progetto), "config", "user.email"], capture_output=True, text=True)
     email = r.stdout.strip().lower()
@@ -106,7 +121,7 @@ def stile_automatico(progetto: Path) -> tuple[Path, str]:
     if MAPPA_IDENTITA.is_file() and dominio:
         mappa = json.loads(MAPPA_IDENTITA.read_text(encoding="utf-8"))
         if dominio in mappa:
-            return Path(mappa[dominio]), "identita' " + email + ", design aziendale per " + dominio
+            return Path(mappa[dominio]), "identita' " + email + ", design di lavoro per " + dominio
     return STILE_PRIVATO, "identita' " + (email or "assente") + ", design privato"
 
 
@@ -345,6 +360,15 @@ def autotest() -> int:
     sl = comandi_stile_slide(stile)
     caso("le slide ricevono font e colori del tema", any("design.fonts" in x for x in sl) and '"accent1": "#C8102E"' in " ".join(sl))
     caso("le virgolette restano nel JSON, che è la ragione per non passare da PowerShell", all('"' in x for x in cmd[1::2]))
+    with tempfile.TemporaryDirectory() as cartella:
+        prog = Path(cartella)
+        (prog / ".claude").mkdir()
+        (prog / STILE_PROGETTO).write_text('{"design_system": "prova-ds"}', encoding="utf-8")
+        file, _ = stile_automatico(prog)
+        caso("un progetto che nomina un design system lo prende dal magazzino", file == DEPOSITO / "prova-ds" / "craft-stile.json")
+        (prog / STILE_PROGETTO).write_text('{"font_testo": "Verdana"}', encoding="utf-8")
+        caso("un progetto con valori propri resta com'era", stile_automatico(prog)[0] == prog / STILE_PROGETTO)
+    caso("il design predefinito sta nel magazzino, non nel template", Path(__file__).resolve().parent.parent not in STILE_PRIVATO.parents)
     print(f"\n{casi - rossi} casi superati su {casi}")
     return 1 if rossi else 0
 

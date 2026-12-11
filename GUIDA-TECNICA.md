@@ -161,7 +161,7 @@ La separazione in due fasi (scheletro + preview) ottimizza il primo accesso: il 
 
 `extract_entities.py` applica regex calibrate per l'italiano tecnico-amministrativo. Per nove categorie su dieci è euristica deterministica; la categoria `PROPER_NOUN` usa spacy (modello `it_core_news_sm`) per NER[^1] su testo italiano quando il pacchetto è installato, e cade in fallback regex+stoplist in sua assenza. Il fallback funziona ma produce qualità inferiore sui nomi di persona, che alimentano i wiki-link tra le note.
 
-[^1]: *NER*, Named Entity Recognition — tecnica che identifica e classifica automaticamente entità nominate nel testo (persone, luoghi, organizzazioni) senza regole scritte a mano.
+[^1]: *NER*, Named Entity Recognition - tecnica che identifica e classifica automaticamente entità nominate nel testo (persone, luoghi, organizzazioni) senza regole scritte a mano.
 
 **Setup spacy** (una volta per venv):
 ```powershell

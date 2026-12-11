@@ -277,6 +277,10 @@ $controlli = @(
     # pubblico con un clic senza che niente lo dica. Fallisce solo se la dichiarazione
     # mente: se manca, o se non si e' potuto guardare, avvisa e lascia passare.
     @{ n = "check-visibilita.py";     a = @() },
+    # Dal 2026-12-09: il presidio dei segreti (gitleaks piu' regole per forma) si ferma senza il
+    # programma; qui lo si dice gia' a -SoloControlli, il controllo vero gira sullo stage.
+    @{ n = "presidio-segreti.py";     a = @("--programma") },
+    @{ n = "presidio-segreti.py";     a = @("--autotest"); solobundle = $true },
     # Dal 2026-10-20: il controllo delle fonti a monte e i segni della retrospettiva.
     @{ n = "fonti-a-monte.py";        a = @("--autotest"); solobundle = $true },
     @{ n = "retro-segnali.py";        a = @("--autotest"); solobundle = $true },
@@ -450,6 +454,16 @@ if ($cambi.Count -gt 0) {
         if ($LASTEXITCODE -ne 0) {
             & git reset -q
             Write-Host "Commit fermato: dati personali nel commit. Niente e' stato committato." -ForegroundColor Red
+            exit 1
+        }
+    }
+    # Dal 2026-12-09: nessun segreto nei file in stage, per le regole di gitleaks e per forma.
+    $segreti = Trova "presidio-segreti.py"
+    if ($segreti -and $python) {
+        & $python $segreti --stage | ForEach-Object { Write-Host "   $_" }
+        if ($LASTEXITCODE -ne 0) {
+            & git reset -q
+            Write-Host "Commit fermato: segreti in stage o gitleaks assente. Niente e' stato committato." -ForegroundColor Red
             exit 1
         }
     }

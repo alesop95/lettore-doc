@@ -763,6 +763,17 @@ def main() -> None:
         print(f"ERRORE: skills-repo non trovato: {skills_repo}", file=sys.stderr)
         sys.exit(1)
 
+    # Dal 2026-12-10 le pagine pubbliche delle competenze si generano dalla mappa
+    # progetti-competenze del repository projects (ADR-023 di my-cv), e questo
+    # export non deve più scriverci: i testi pubblici si scrivono e si rileggono
+    # a mano, non si estraggono dai documenti. Il dry-run resta per consultare
+    # il diff; l'applicazione si rifiuta finché il generatore nuovo è presente.
+    if apply_mode and (skills_repo / "scripts" / "genera_competenze.py").exists():
+        print("RIFIUTATO: il sito delle competenze si genera con "
+              "scripts/genera_competenze.py del repository skills (ADR-023 di my-cv); "
+              "l'export di lettore-doc non scrive più le pagine pubbliche.", file=sys.stderr)
+        sys.exit(2)
+
     docs_dir = skills_repo / "docs"
     if not docs_dir.exists():
         docs_dir = skills_repo  # Fallback
@@ -801,7 +812,7 @@ def main() -> None:
               f"{sum(1 for v in anon_map.values() if v.startswith('[HOSTNAME_'))} hostname)",
               file=sys.stderr)
     else:
-        print("anon-map:    VUOTA (diff senza anonymization_map — rigenerare?)",
+        print("anon-map:    VUOTA (diff senza anonymization_map - rigenerare?)",
               file=sys.stderr)
     print("", file=sys.stderr)
 

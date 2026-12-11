@@ -8,3 +8,5 @@
 .claude/skills/humanizer/SKILL.md # skill di terze parti che cerca i segni della scrittura automatica: contiene il trattino en COME DATO, cioe' come il carattere che istruisce a cercare, e normalizzarlo la renderebbe cieca proprio su quel segno
 .claude/settings.local.json # il carattere compare dentro una regola di permesso registrata, cioe' dentro il testo di un comando gia' autorizzato: riscriverlo cambierebbe la regola invece di correggere della prosa
 tools/costruisci-timeline.py # pacchetto timeline-progetto: le sue espressioni regolari riconoscono i titoli con il trattino lungo [-–] apposta, e normalizzarle renderebbe invisibili le voci scritte con quel segno (osservato il 2026-10-16)
+.claude/memory/progress.md # registro append-only: le voci datate erano vere quel giorno e non si riscrivono
+.claude/memory/decisions.md # registro append-only: le voci datate (ADR) erano vere quel giorno e non si riscrivono

@@ -11,21 +11,21 @@ Un .docx di 50 pagine può facilmente contare 25.000-40.000 token. Caricarlo int
 
 **Regola d'oro**: lavora a **tre livelli di dettaglio**, salendo solo quando serve.
 
-### Livello 1 — Scheletro (~50-200 token per documento)
+### Livello 1 - Scheletro (~50-200 token per documento)
 Solo: titolo, gerarchia di heading, numero di sezioni, conteggio parole totale, prime righe del documento.
 
 Generato da: `parse_docx.py --mode skeleton`
 
 Usalo per: decidere cosa leggere, costruire la tassonomia, generare il primo index.md.
 
-### Livello 2 — Sezioni con estratto (~500-2000 token per documento)
+### Livello 2 - Sezioni con estratto (~500-2000 token per documento)
 Per ogni sezione: titolo, parole, primi 200 caratteri, ultimi 100 caratteri, eventuali entità presenti.
 
 Generato da: `parse_docx.py --mode sections-preview`
 
 Usalo per: scrivere le sintesi, mappare le entità, trovare candidate per relazioni.
 
-### Livello 3 — Sezione completa (~variabile)
+### Livello 3 - Sezione completa (~variabile)
 Solo quando vuoi davvero approfondire una sezione specifica.
 
 Generato da: `parse_docx.py --mode full-section --file X.docx --section "Capitolo 3"`

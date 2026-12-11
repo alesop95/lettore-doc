@@ -149,6 +149,10 @@ def test_alignment_receipt_is_managed_and_does_not_claim_conflicts_resolved(
         [{"file": "a", "esito": "NUOVO"}, {"file": "b", "esito": "CONFLITTO"}], "0" * 40
     )
     assert "Conflitti ancora da risolvere: 1" in text
+    # L-096: i conflitti sono voci di elenco, il file rimosso porta il marcatore.
+    assert "\n- `b`\n" in text
+    tolto = helper.ricevuta([{"file": "c", "esito": "RIMOSSO"}], "0" * 40)
+    assert "| RIMOSSO | `c` <!-- ref-assente --> |\n" in tolto
 
 
 def test_filone_expectation_reaches_only_the_project_it_names(history, tmp_path):

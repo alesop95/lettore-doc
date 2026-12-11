@@ -281,6 +281,20 @@ def facce_da_tenere(css, usate):
     return [(f, n) for f, n in facce if "Variable" in n or f not in con_variabile]
 
 
+# Il ponte fra i token di un design system e i nomi neutri --ds-* del foglio documento. Vive
+# nella cartella del tema, cioe' nel layer privato, perche' nomina i token di quel sistema: il
+# foglio documento resta lo stesso per ogni design system, e piu' design system convivono
+# assegnati a progetti diversi senza che nessuno dei loro valori entri in un file tracciato.
+PONTE = "documento-ponte.css"
+
+
+def ponte(radice):
+    try:
+        return (radice / PONTE).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
 def foglio_documento():
     """Il foglio che disegna un documento, se il progetto ne ha uno."""
     try:
@@ -320,11 +334,13 @@ def stile(tema, incorpora, con_caratteri=False):
     radice = Path(tema)
     if not incorpora:
         collegamenti = ['<link rel="stylesheet" href="%s">' % (radice / "styles.css").as_uri()]
+        if (radice / PONTE).is_file():
+            collegamenti.append('<link rel="stylesheet" href="%s">' % (radice / PONTE).as_uri())
         if documento.is_file():
             collegamenti.append('<link rel="stylesheet" href="%s">' % documento.as_uri())
         return "\n".join(collegamenti)
 
-    css = foglio_unito(radice)
+    css = foglio_unito(radice) + chr(10) + ponte(radice)
     if not con_caratteri:
         css = re.sub(r"@font-face\s*\{.*?\}", "", css, flags=re.S)
         return "<style>\n%s\n%s\n</style>" % (css, foglio_documento())
@@ -361,8 +377,8 @@ def stile(tema, incorpora, con_caratteri=False):
 # runtime il contenuto sotto ogni h2 e ogni h3 figli diretti di una sezione. L'occhiello che
 # precede un titolo resta fuori dal corpo del titolo precedente, perche' appartiene al successivo.
 # Lo stile entra dallo script e non da un <style>, perche' una pagina senza tema non ne ha.
-# Il disegno e' quello del componente Accordion del design system aziendale: interruttore piu'/meno a
-# destra del titolo, mai una freccia, icona di 24px, filo #8AA7CC fra le righe, apertura animata
+# Il disegno e' quello del componente Accordion del design system di lavoro: interruttore piu'/meno a
+# destra del titolo, mai una freccia, icona di 24px, filo del token --filo fra le righe, apertura animata
 # sulle righe della griglia in 420ms con cubic-bezier(.2,.6,.2,1). I pulsanti seguono la regola
 # del sistema per le etichette: maiuscolo con spaziatura .2em, raggio zero, nessuna ombra.
 PIEGHE = r"""<script>
@@ -373,7 +389,7 @@ var css=document.createElement('style');css.textContent=
 '.piega::after{content:"";flex:0 0 24px;height:24px;background:linear-gradient(currentColor,currentColor) center/16px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 16px no-repeat}'+
 '.piega[aria-expanded="true"]::after{background:linear-gradient(currentColor,currentColor) center/16px 2px no-repeat}'+
 '.piega:focus-visible{outline:2px solid currentColor;outline-offset:4px}'+
-'h3.piega{border-top:1px solid #8AA7CC;padding-top:24px}'+
+'h3.piega{border-top:1px solid var(--filo,#8AA7CC);padding-top:24px}'+
 'main>section{transition:padding 420ms cubic-bezier(.2,.6,.2,1)}'+
 'td{overflow-wrap:anywhere}'+
 'main>section:has(>.piega-corpo.chiuso){padding:20px 0}'+
@@ -599,6 +615,21 @@ def autotest():
           genera("# Solo un titolo\n\nUn paragrafo.\n").count("<section>") == 1)
     prova("un ampersand nel testo non rompe la pagina",
           "&amp;" in genera("# T\n\nUno &amp; due.\n") or "&amp;" in genera("# T\n\nUno & due.\n"))
+
+    # Il ponte del tema: un tema temporaneo, tolto alla fine, con un token e il suo ponte.
+    import tempfile
+    with tempfile.TemporaryDirectory() as cartella:
+        tema = Path(cartella)
+        (tema / "styles.css").write_text(":root{--x-ink:#123456}", encoding="utf-8")
+        prova("senza ponte il tema funziona lo stesso", "styles.css" in stile(str(tema), False))
+        (tema / PONTE).write_text(":root{--ds-ink:var(--x-ink)}", encoding="utf-8")
+        collegata, incorporata = stile(str(tema), False), stile(str(tema), True)
+        prova("il ponte si collega fra il tema e il foglio documento",
+              collegata.index("styles.css") < collegata.index(PONTE))
+        prova("il ponte entra nella pagina incorporata dopo i token del tema",
+              incorporata.index("--x-ink:#123456") < incorporata.index("--ds-ink:var(--x-ink)"))
+    prova("il foglio documento non nomina i token di nessun design system",
+          not re.search(r"--(?!ds-)[a-z]{2}-[a-z]", re.sub(r"--(ink|viola|filo|incavo|campo|spento|errore|ok|gutter|titoli|pin|sans|serif|filetto)\b", "", foglio_documento())))
 
     print(f"documento-genera: {prove} prove, {fallite} fallite.")
     return 1 if fallite else 0

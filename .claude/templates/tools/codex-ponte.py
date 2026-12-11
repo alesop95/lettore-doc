@@ -367,6 +367,10 @@ def ponte(evento: str, entrata: dict, bash: str | None = None, esegui_hook=esegu
             print(f"codex-ponte: scratchpad non creato: {e}", file=sys.stderr)
         if riga:
             contesti.append(riga)
+        if valore in ("startup", "resume"):
+            iscrizione = posta(entrata, radice)
+            if iscrizione:
+                contesti.append(iscrizione)
     if not scelti:
         return {"hookSpecificOutput": {"hookEventName": evento, "additionalContext": contesti[0]}} if contesti else None
     adattata = dict(entrata, hook_event_name=evento, cwd=str(entrata.get("cwd") or radice))
@@ -392,6 +396,28 @@ def ponte(evento: str, entrata: dict, bash: str | None = None, esegui_hook=esegu
     if contesti and evento in CON_CONTESTO:
         return {"hookSpecificOutput": {"hookEventName": evento, "additionalContext": "\n\n".join(contesti)}}
     return None
+
+
+def posta(entrata: dict, radice: Path) -> str:
+    """Iscrive la sessione Codex alla cassetta fra sessioni, come l'hook di account fa per Claude Code.
+
+    Dal 2026-12-07: una sessione aperta da VS Code non passa dal comando di avvio e restava fuori
+    dalla cassetta. Lo strumento e' lo stesso per i due client; il congedo in Codex non passa da
+    SessionEnd, che richiederebbe una nuova approvazione degli hook in ogni progetto, ma dalla fine
+    del processo, che la pulizia della cassetta riconosce dal PID."""
+    strumento = radice / ".claude" / "templates" / "agenti-terminale" / "tools" / "posta-hook.py"
+    if not strumento.is_file():
+        return ""
+    try:
+        import importlib.util
+        s = importlib.util.spec_from_file_location("posta_hook", strumento)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m.apertura(dict(entrata, cwd=str(entrata.get("cwd") or radice)), m.radice_posta(),
+                          env=dict(os.environ, CODEX_PONTE="1"))
+    except Exception as e:  # noqa: BLE001 - la cassetta e' accessoria, il ponte non si ferma
+        print(f"codex-ponte: cassetta non disponibile: {e}", file=sys.stderr)
+        return ""
 
 
 def scratchpad(entrata: dict, radice: Path) -> str:

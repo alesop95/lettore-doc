@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build_knowledge_graph.py — Costruisce il grafo di relazioni tra documenti.
+build_knowledge_graph.py - Costruisce il grafo di relazioni tra documenti.
 
 Input:
 - structure.json (da parse_docx skeleton)

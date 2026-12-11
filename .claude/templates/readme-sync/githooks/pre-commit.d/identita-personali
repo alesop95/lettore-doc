@@ -3,7 +3,7 @@
 # cui il commit verra firmato, contiene un identificativo personale dell'elenco locale della
 # macchina (~/.config/identita-personali.txt, mai versionato, anche solo come impronte sha256).
 # Nasce dal 2026-10-21, quando un profilo personale si e trovato nella storia di dieci repository
-# aziendali. Senza elenco sulla macchina avvisa e lascia passare; senza Python non fa niente.
+# di lavoro. Senza elenco sulla macchina avvisa e lascia passare; senza Python non fa niente.
 #
 # Si installa copiandolo in .githooks/pre-commit.d/ di un progetto che usa l'hook pre-commit di
 # readme-sync. `chiudi` fa lo stesso controllo anche dove questo hook non c'e.

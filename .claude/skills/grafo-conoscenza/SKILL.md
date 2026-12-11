@@ -18,11 +18,11 @@ peso(A, B) = w1 * jaccard(entità_A, entità_B)
 ```
 
 Pesi di default (modificabili in `build_knowledge_graph.py`):
-- `w1 = 0.40` — sovrapposizione entità (segnale più forte)
-- `w2 = 0.30` — riferimenti espliciti ("vedi X.docx")
-- `w3 = 0.10` — stessa cartella o sottocartella
-- `w4 = 0.10` — date documento contigue
-- `w5 = 0.10` — titoli con radice comune (es. "Verbale 2024-Q1", "Verbale 2024-Q2")
+- `w1 = 0.40` - sovrapposizione entità (segnale più forte)
+- `w2 = 0.30` - riferimenti espliciti ("vedi X.docx")
+- `w3 = 0.10` - stessa cartella o sottocartella
+- `w4 = 0.10` - date documento contigue
+- `w5 = 0.10` - titoli con radice comune (es. "Verbale 2024-Q1", "Verbale 2024-Q2")
 
 ## Tipologie di relazione
 

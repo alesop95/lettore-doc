@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-extract_entities.py - Estrazione entita da documenti italiani.
+extract_entities.py - Estrazione entità da documenti italiani.
 
 Input: JSON prodotti da parse_docx.py (sections-preview o full).
-Output: entities.json con entita per documento e classifica globale.
+Output: entities.json con entità per documento e classifica globale.
 
 Non usa modelli ML: solo regex e euristica linguistica. Veloce, deterministico, offline.
 
@@ -22,7 +22,7 @@ Categorie:
 - DOC_REF       riferimenti a documenti ("vedi specifica X.docx")
 
 Le categorie EMAIL, IP_ADDR, HOSTNAME sono usate da enrich_graph per estendere
-la anonymization_map con placeholder [EMAIL_N], [IP_N], [HOSTNAME_N] cosi da
+la anonymization_map con placeholder [EMAIL_N], [IP_N], [HOSTNAME_N] così da
 non far trapelare configurazioni infrastrutturali nelle evidenze esportate.
 """
 
@@ -477,7 +477,7 @@ def merge_company_aliases(global_companies: list[dict]) -> list[dict]:
 
     merged = []
     for key, entries in grouped.items():
-        # tieni il nome piu lungo come canonico, somma i count
+        # tieni il nome più lungo come canonico, somma i count
         canonical = max(entries, key=lambda e: len(e["value"]))
         total = sum(e["count"] for e in entries)
         merged.append({"value": canonical["value"], "count": total})

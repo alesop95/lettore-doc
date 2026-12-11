@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-generate_vault.py — Genera il vault Obsidian a partire dal grafo e dalle sintesi.
+generate_vault.py - Genera il vault Obsidian a partire dal grafo e dalle sintesi.
 
 Input:
 - graph.json (da build_knowledge_graph.py)
@@ -195,7 +195,7 @@ def generate_doc_markdown(
                 continue
             lines.append(f"### {label_titles[label]}")
             for n in by_label[label]:
-                lines.append(f"- {to_wiki_link(n['file'])} — peso `{n['weight']:.2f}`")
+                lines.append(f"- {to_wiki_link(n['file'])} - peso `{n['weight']:.2f}`")
             lines.append("")
     else:
         lines.append("*Nessun documento correlato sopra la soglia minima.*")
@@ -281,7 +281,7 @@ def generate_index(structure: dict, graph: dict, entities_data: dict) -> str:
     lines.append("tags: [moc, indice]")
     lines.append("---")
     lines.append("")
-    lines.append("# 🗺 Mappa della Conoscenza — Documenti IT Org-A")
+    lines.append("# 🗺 Mappa della Conoscenza - Documenti IT Org-A")
     lines.append("")
     lines.append(f"> **Aggiornato**: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     lines.append(f"> **Documenti totali**: {len(docs)}")
@@ -312,7 +312,7 @@ def generate_index(structure: dict, graph: dict, entities_data: dict) -> str:
         lines.append("")
         for doc in sorted(by_type[dtype], key=lambda d: d["file_name"]):
             words = doc["total_words"]
-            lines.append(f"- {to_wiki_link(doc['file_name'])} — _{words} parole_")
+            lines.append(f"- {to_wiki_link(doc['file_name'])} - _{words} parole_")
         lines.append("")
 
     # Hub
@@ -323,7 +323,7 @@ def generate_index(structure: dict, graph: dict, entities_data: dict) -> str:
                      "o documenti di riferimento trasversali.")
         lines.append("")
         for hub in graph["hubs"][:15]:
-            lines.append(f"- {to_wiki_link(hub['file'])} — **{hub['edges']} relazioni**")
+            lines.append(f"- {to_wiki_link(hub['file'])} - **{hub['edges']} relazioni**")
         lines.append("")
 
     # Cluster

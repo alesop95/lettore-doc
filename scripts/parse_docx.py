@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-parse_docx.py — Parsing token-efficient di file .docx aziendali italiani.
+parse_docx.py - Parsing token-efficient di file .docx aziendali italiani.
 
-Modalita disponibili (subcomandi):
+Modalità disponibili (subcomandi):
   skeleton          Solo struttura (heading + conteggi). ~50-200 token per documento.
   sections-preview  Sezioni con estratti (primi 200ch + ultimi 100ch).
   full-section      Contenuto completo di una sezione specifica.
@@ -10,7 +10,7 @@ Modalita disponibili (subcomandi):
 
 Caratteristiche:
 - Parallelizzazione automatica via multiprocessing
-- Modalita incrementale: salta i .docx il cui hash non e cambiato
+- Modalità incrementale: salta i .docx il cui hash non è cambiato
 - Gestione corretta di path Windows con spazi, accenti e percorsi OneDrive
 - Riconoscimento heading sia da stile (Heading/Titolo) sia da pattern numerici
 
@@ -185,7 +185,7 @@ class DocSkeleton:
 # ============================================================
 
 def parse_single_docx(path: Path, base_dir: Path, mode: str) -> DocSkeleton:
-    """Parsa un .docx in modalita skeleton / sections-preview / full."""
+    """Parsa un .docx in modalità skeleton / sections-preview / full."""
     try:
         rel = str(path.relative_to(base_dir))
     except ValueError:
@@ -338,7 +338,7 @@ def parallel_parse(files: list[Path], base_dir: Path, mode: str,
 # ============================================================
 
 def load_previous_hashes(output_path: Path) -> dict[str, str]:
-    """Legge gli hash dei documenti gia processati da un structure.json esistente."""
+    """Legge gli hash dei documenti già processati da un structure.json esistente."""
     if not output_path.exists():
         return {}
     try:
@@ -423,7 +423,7 @@ def cmd_skeleton(args):
     else:
         all_results = new_results
 
-    # Rimuovi documenti che non esistono piu sul disco
+    # Rimuovi documenti che non esistono più sul disco
     current_names = {f.name for f in find_docx_files(input_path)}
     all_results = [d for d in all_results if d["file_name"] in current_names]
 

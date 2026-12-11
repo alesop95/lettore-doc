@@ -31,7 +31,7 @@
   Numeri delle radici da installare per entrambi gli agenti. Default: 1, 2, 3.
 
 .PARAMETER Prefissi
-  Prefissi degli slug da preservare nel wipe di Claude, es. 'D--','E--'.
+  Prefissi degli slug da preservare nel wipe di Claude, es. 'X--','Y--'.
   Su una macchina nuova vanno passati: non si indovinano, e un insieme sbagliato
   non produce un errore ma un magazzino vuoto. Su una macchina gia' installata
   vengono letti da una radice esistente.
@@ -54,7 +54,7 @@
 .EXAMPLE
   .\scripts\Installa-Agenti.ps1 -Verifica
 .EXAMPLE
-  .\scripts\Installa-Agenti.ps1 -Prefissi 'D--','E--' -ClonaTemplate
+  .\scripts\Installa-Agenti.ps1 -Prefissi 'X--','Y--' -ClonaTemplate
 .EXAMPLE
   .\scripts\Installa-Agenti.ps1 -Forza
 

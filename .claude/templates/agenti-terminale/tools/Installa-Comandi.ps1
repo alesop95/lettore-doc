@@ -154,7 +154,7 @@ if ($codex.Count -gt 0) { $righe.Add('') }
 $righe.Add('function chiudi {')
 # git scrive il percorso in UTF-8 e PowerShell 5.1 lo decodifica con la codifica OEM: un nome di
 # cartella con una lettera accentata diventava un percorso inesistente e chiudi rispondeva che lo
-# script non era istanziato (osservato il 2026-10-12 su X:/integrita-docs con l'accento). Si legge
+# script non era istanziato (osservato il 2026-10-12 su una cartella con una lettera accentata nel nome). Si legge
 # in UTF-8 e si ripristina la codifica di prima.
 $righe.Add('    $codificaPrec = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::UTF8')
 $righe.Add('    try { $radice = (git rev-parse --show-toplevel 2>$null) } finally { [Console]::OutputEncoding = $codificaPrec }')

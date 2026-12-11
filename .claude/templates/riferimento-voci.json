@@ -648,5 +648,10 @@
     "come": "Si carica quando il progetto gira su una VM o su un server: dice di sviluppare in una cartella dedicata sulla postazione con la macchina che riceve per pull, come spostarvi un progetto sviluppato sulla macchina e come irrobustire la macchina con gli strumenti comuni indicati da ~/.progetti-su-vm.json.",
     "perche": "Lo sviluppo diretto sulla macchina remota lascia modifiche mai committate, note e credenziali mescolate al codice, e una macchina irrobustita a caso si chiude fuori o si annulla da sola.",
     "quando_no": "Non serve a un progetto che non gira su una macchina remota, e non sceglie da sé indirizzi o regole: li legge dal file della macchina e dal proprietario."
+  },
+  "pacchetto:claude-seo": {
+    "come": "Si installa come plugin del client (`/plugin marketplace add AgriciDaniel/claude-seo`, `/plugin install claude-seo@agricidaniel-claude-seo`, `/seo setup`) e si usa con `/seo audit <url>`, `/seo page`, `/seo cluster`, `/seo content-brief`, `/seo schema`, `/seo geo`; i rapporti restano come file nel progetto.",
+    "perche": "Porta in un progetto con un sito l'audit SEO completo e la pianificazione dei contenuti secondo le guide di Google, con un piano di interventi ordinato per impatto e il modo di verificare ciascuno, senza costruire nulla nel template.",
+    "quando_no": "Non serve a un'applicazione senza pagine pubbliche; aggiunge un hook su ogni lettura e scrittura di file finché è attivo; un audit completo lancia fino a 18 agenti e consuma il piano; le estensioni a pagamento e le API di Google vanno configurate a parte; per Codex la portabilità è dichiarata e non provata."
   }
 }

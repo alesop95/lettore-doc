@@ -1247,6 +1247,30 @@
     "parita": "skill"
   },
   {
+    "progetto": "9546cca6109b",
+    "id": "L-093",
+    "commit": "",
+    "data": "2026-12-09",
+    "dove": ".claude/templates/tools/riscrittura-storia.py: rimappa_ancore con rglob, prova con una scheda in context/diagrams/",
+    "parita": "nessuna: strumento di riga di comando, identico per Claude Code e Codex"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-095",
+    "commit": "",
+    "data": "2026-12-09",
+    "dove": ".claude/skills/prove-che-misurano/RIFERIMENTO.md: sezione sulla prova che fallisce in modo plausibile",
+    "parita": "nessuna: norma letta identica da Claude Code e Codex attraverso la skill"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-096",
+    "commit": "",
+    "data": "2026-12-09",
+    "dove": ".claude/templates/tools/stato-template.py: marcatore ref-assente nella riga RIMOSSO, conflitti come elenco; prova in tests/test_session_alignment.py",
+    "parita": "nessuna: il generatore è comune ai due client"
+  },
+  {
     "progetto": "9781581909d7",
     "id": "L-001",
     "commit": "",
@@ -1315,6 +1339,22 @@
     "commit": "",
     "data": "2026-11-12",
     "dove": ".claude/templates/tools/chiudi-sessione.ps1 e chiudi-sessione.sh: messaggio validato prima dello stage e nei controlli, stage tolto dopo un commit rifiutato"
+  },
+  {
+    "progetto": "99584906c0b6",
+    "id": "L-010",
+    "commit": "f1c265a",
+    "data": "2026-12-04",
+    "dove": ".claude/templates/tools/riscrittura-storia.py",
+    "parita": "nessuna: strumento a riga di comando, identico nei due client, elencato fra gli strumenti condivisi"
+  },
+  {
+    "progetto": "99584906c0b6",
+    "id": "L-011",
+    "commit": "f1c265a",
+    "data": "2026-12-04",
+    "dove": ".claude/templates/tools/riscrittura-storia.py",
+    "parita": "nessuna: strumento a riga di comando, identico nei due client, elencato fra gli strumenti condivisi"
   },
   {
     "progetto": "ae8dd2775ccf",

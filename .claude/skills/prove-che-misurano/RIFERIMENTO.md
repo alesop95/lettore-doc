@@ -96,6 +96,8 @@ La prescrizione è un gesto, non una regola da ricordare. Quando una prova di in
 
 Il corollario che vale oltre il caso: **una prova di interazione andrebbe vista fallire per il motivo giusto, non solo fallire.** La non vacuità chiede di vederla rossa prima della correzione; questo aggiunge che il messaggio con cui è rossa va letto, perché due cause diverse producono lo stesso rosso.
 
+Un caso dello stesso genere, salito il 2026-12-09 da un progetto istanziato (L-095): una prova end-to-end sceglieva un ramo con un conteggio che non aspetta, «se il pulsante di creazione c'è, lo premo», subito dopo una navigazione. Il pulsante non era ancora disegnato, il ramo saltava il clic, e la prova cadeva più avanti dicendo che l'elemento creato non c'era, cioè come cadrebbe se la creazione fosse rotta. In stesura era passata perché i dati di una corsa precedente rendevano il ramo superfluo; la CI, che parte da vuoto, l'ha fatta cadere. Ne discendono due gesti. Prima di scegliere un ramo si aspetta l'elemento in uno qualunque dei suoi stati possibili, con un'asserzione che attende, e solo dopo se ne legge lo stato. E una prova end-to-end nuova si esegue almeno una volta da dati vuoti prima di dirla verde, perché lo stato lasciato da una corsa precedente è una fixture comoda che nessuno ha scelto.
+
 ## Un guasto per dimenticanza non si coglie con una prova sul comportamento
 
 Prima di scrivere le prove di una funzione conviene chiedersi **in che modo si guasterà**, perché ci sono due specie di guasto e vogliono due specie di prova.

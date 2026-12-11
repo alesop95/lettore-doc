@@ -133,6 +133,8 @@ test-identita-personali.py|||1
 fonti-a-monte.py|--autotest||1
 retro-segnali.py|--autotest||1
 lint-cultura.py|--autotest||1
+presidio-segreti.py|--programma||0
+presidio-segreti.py|--autotest||1
 verifica-link-progetto.py|--prova||1"
 
 falliti=""
@@ -258,6 +260,15 @@ if [ "$ncambi" != 0 ]; then
         if [ "${PIPESTATUS[0]}" != 0 ]; then
             git reset -q
             echo "Commit fermato: dati personali nel commit. Niente e' stato committato."
+            exit 1
+        fi
+    fi
+    # Dal 2026-12-09: nessun segreto nei file in stage, per le regole di gitleaks e per forma.
+    if [ -n "$python" ] && segreti="$(trova presidio-segreti.py)"; then
+        "$python" "$segreti" --stage | sed 's/^/   /'
+        if [ "${PIPESTATUS[0]}" != 0 ]; then
+            git reset -q
+            echo "Commit fermato: segreti in stage o gitleaks assente. Niente e' stato committato."
             exit 1
         fi
     fi

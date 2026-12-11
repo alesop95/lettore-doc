@@ -17,7 +17,7 @@
 #   2. scopri quali slug esistono davvero in questo account, senza inventarli:
 #        powershell -NoProfile -ExecutionPolicy Bypass -File session-end-wipe.ps1 -List
 #      il comando non cancella nulla e stampa gli slug presenti marcati KEEP o WIPE,
-#      con la radice da cui derivano: e' da li' che si decide chi sono 'D--' ed 'E--'
+#      con la radice da cui derivano: e' da li' che si decide chi sono 'X--' ed 'Y--'
 #      su QUESTA macchina, che non sono gli stessi di un'altra
 #   3. sostituisci i segnaposto <CLAUDE_CONFIG_DIR>, <KEEP_PREFIXES> e
 #      <KEEP_PATH_PREFIXES> qui sotto
@@ -36,7 +36,7 @@
 #     skills\, plugins\, hooks\, daemon\  -> mai toccati
 #   - di .claude.json si rimuovono SOLO le voci 'projects' dei percorsi non
 #     preservati: login e configurazione restano intatti (vedi blocco 4)
-#   - i file dei progetti su disco (E:\, X:\, ...) -> mai toccati: si agisce
+#   - i file dei progetti su disco (X:\, Y:\, ...) -> mai toccati: si agisce
 #     solo dentro la home dell'account e nello scratchpad temporaneo.
 #   - dal 2026-10-09 cio che appartiene a una sessione ancora aperta, di qualunque
 #     account: si toglie tutto il resto subito, e quella si pulisce quando chiude
@@ -109,11 +109,11 @@ $ErrorActionPreference = 'SilentlyContinue'
 $base = '<CLAUDE_CONFIG_DIR>'
 # $keepPrefixes: prefissi degli slug da preservare. SPECIFICI DELLA MACCHINA, uno per
 # ogni disco dove stanno i progetti di sviluppo. Su una macchina diversa da quella su
-# cui il template e stato scritto NON sono 'D--' ed 'E--' per default: si leggono con
+# cui il template e stato scritto NON sono quelli della macchina di origine: si leggono con
 # -List e si scelgono insieme a chi la usa, perche' un prefisso mancante non preserva.
 $keepPrefixes = @('<KEEP_PREFIXES>')
 # $keepPathPrefixes: prefissi di PERCORSO da preservare dentro 'projects' di
-# .claude.json (blocco 4). Su Windows si derivano dai prefissi slug ('D--' -> 'D:') e
+# .claude.json (blocco 4). Su Windows si derivano dai prefissi slug ('X--' -> 'X:') e
 # il segnaposto qui sotto attiva quella derivazione; su un'altra convenzione di percorsi
 # vanno elencati a mano (es. @('/home/utente/dev')).
 $keepPathPrefixes = @('<KEEP_PATH_PREFIXES>')
@@ -240,7 +240,7 @@ if (-not $keepConfigured -and -not $List -and -not $SoloTemporanei) {
 # 0.3 i prefissi parlano di QUESTA macchina. E la guardia che conta davvero: un insieme
 # di prefissi corretto altrove non corrisponde a nessuno slug qui, l'insieme preservato
 # risulta vuoto e il wipe cancellerebbe l'intero magazzino senza segnalare niente. Il
-# caso tipico e un 'D--' portato su una macchina dove lo sviluppo sta altrove, o su
+# caso tipico e un prefisso di disco portato su una macchina dove lo sviluppo sta altrove, o su
 # Linux dove gli slug derivano da /home.
 function Test-Keep($name) {
   foreach ($p in $keepPrefixes) { if ($name -like "$p*") { return $true } }
@@ -715,7 +715,7 @@ if (-not $SoloTemporanei -and (Test-Path -LiteralPath $mcpCache) -and -not (Test
 # ('E--...'), quello di un percorso UNC ('--server-...'), e dal 2026 il nome di 16 cifre
 # esadecimali con cui Claude Code le nomina oggi. Fino al 2026-11-30 il filtro conosceva
 # solo la prima forma e saltava le altre senza dirlo: 28 cartelle esadecimali e 226 MB
-# accumulati dal 2026-08-11 sulla postazione (nota da progetto-lavoro-8).
+# accumulati dal 2026-08-11 sulla postazione (nota da un progetto istanziato).
 # Nella cartella di un progetto di un processo vivo senza file di sessione si conserva
 # anche cio' che e' stato scritto dopo il suo avvio, perche' il nome della sua sessione non
 # si conosce. Da un nome esadecimale il progetto non si ricava: li' le sottocartelle si

@@ -30,7 +30,7 @@
   Radice del repository template che contiene templates\tools\.
 
 .PARAMETER Prefissi
-  Prefissi degli slug da PRESERVARE nel wipe, es. 'D--','E--'. Se omesso, lo
+  Prefissi degli slug da PRESERVARE nel wipe, es. 'X--','Y--'. Se omesso, lo
   script li ricava da una installazione gia' presente su questa macchina; se non
   ne trova, si ferma e spiega come scoprirli. NON vanno indovinati: un insieme
   sbagliato non produce un errore, preserva l'insieme vuoto e cancella tutto.
@@ -48,7 +48,7 @@
 .EXAMPLE
   .\scripts\Installa-Claude.ps1 -Verifica
 .EXAMPLE
-  .\scripts\Installa-Claude.ps1 -Prefissi 'D--','E--'
+  .\scripts\Installa-Claude.ps1 -Prefissi 'X--','Y--'
 .EXAMPLE
   .\scripts\Installa-Claude.ps1 -Forza -Template '<percorso-del-template>'
 
@@ -180,7 +180,7 @@ if (-not $NienteDaPreservare -and -not $ereditabili -and (-not $Prefissi -or $Pr
   Scrivi '' 'Gray'
   Scrivi 'PREFISSI NON DETERMINATI. Non li invento, e non devi indovinarli tu.' 'Red'
   Scrivi 'Sono specifici della macchina, uno per ogni radice su cui vivono i progetti.' 'Yellow'
-  Scrivi 'Su Windows nascono dalla lettera del disco e hanno la forma D-- oppure E--.' 'Yellow'
+  Scrivi 'Su Windows nascono dalla lettera del disco e hanno la forma X-- oppure Y--, con la lettera del disco.' 'Yellow'
   Scrivi 'Si scoprono elencando gli slug presenti in un magazzino gia popolato:' 'Yellow'
   Scrivi '  powershell -File <radice-account>\hooks\session-end-wipe.ps1 -List' 'White'
   Scrivi 'Poi rilancia passandoli con -Prefissi.' 'Yellow'
@@ -206,6 +206,7 @@ foreach ($r in $radici) {
   $dstWipe = Join-Path $hooksDir 'session-end-wipe.ps1'
   $dstScrub = Join-Path $hooksDir 'scrub-claude-json.js'
   $dstStato = Join-Path $hooksDir 'stato-magazzino.ps1'
+  $dstPostaHook = Join-Path $hooksDir 'posta-hook.py'
   $settings = Join-Path $r.Percorso 'settings.json'
 
   if (-not (Test-Path -LiteralPath $r.Percorso)) {
@@ -317,6 +318,17 @@ foreach ($r in $radici) {
     else { Copy-Item -LiteralPath $srcStato -Destination $dstStato -Force; $azioni += 'resoconto copiato' }
   }
 
+  # --- iscrizione alla cassetta fra sessioni dagli hook di sessione ---------
+  # Dal 2026-12-07: anche le sessioni aperte da VS Code si iscrivono, non solo quelle del
+  # comando di avvio. posta-hook.py carica posta-sessioni.py dalla propria cartella.
+  foreach ($coppia in @(@('posta-hook.py', $dstPostaHook), @('posta-sessioni.py', (Join-Path $hooksDir 'posta-sessioni.py')))) {
+    $src = Join-Path $PSScriptRoot $coppia[0]
+    if ((Diverso $src $coppia[1]) -or $Forza) {
+      if ($Verifica) { $azioni += ($coppia[0] + ' da copiare') }
+      else { Copy-Item -LiteralPath $src -Destination $coppia[1] -Force; $azioni += ($coppia[0] + ' copiato') }
+    }
+  }
+
   # --- GUARDIA 3: nessun segnaposto deve essere sopravvissuto ---------------
   # E' il modo in cui questa installazione sbaglia senza dare errore: uno
   # script con i segnaposto intatti si rifiuta di girare, ma uno con una
@@ -351,6 +363,7 @@ foreach ($r in $radici) {
     # dal 2026-11-30 la fusione porta anche il permesso di pulire lo scratchpad: un account
     # con l'hook ma senza quel permesso si riallinea senza bisogno di -Forza
     $hookOk = $hookOk -and (@(Select-String -LiteralPath $settings -Pattern 'pulisci-scratchpad' -SimpleMatch -ErrorAction SilentlyContinue).Count -gt 0)
+    $hookOk = $hookOk -and (@(Select-String -LiteralPath $settings -Pattern 'posta-hook.py' -SimpleMatch -ErrorAction SilentlyContinue).Count -gt 0)
   }
   # La fusione e' idempotente per contenuto (scrive solo se cambia qualcosa), quindi fuori dalla
   # sola lettura si lancia sempre: un comando del wipe cambiato si riallinea senza -Forza.
@@ -359,7 +372,7 @@ foreach ($r in $radici) {
     elseif (-not $node) { Scrivi ("  {0}: node non disponibile, settings.json non aggiornato" -f $r.Nome) 'Yellow' }
     elseif (-not (Test-Path -LiteralPath $merge)) { Scrivi ("  {0}: manca merge-claude-settings.js" -f $r.Nome) 'Yellow' }
     else {
-      $esitoMerge = @(& node $merge $settings $dstWipe)
+      $esitoMerge = @(& node $merge $settings $dstWipe $dstPostaHook)
       if ($LASTEXITCODE -eq 0) { if (-not ($esitoMerge -match '^invariato')) { $azioni += 'settings.json aggiornato' } }
       else { Scrivi ("  {0}: fusione di settings.json FALLITA, file lasciato intatto" -f $r.Nome) 'Red' }
     }

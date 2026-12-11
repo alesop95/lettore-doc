@@ -6,7 +6,7 @@ Post-processing su taxonomy_diff.json: applica la anonymization_map propagata
 da map_to_taxonomy, poi scarta le entries che dopo anonimizzazione:
 
   1) hanno un label con troppo poco contenuto significativo (< N caratteri
-     alfanumerici, esclusi placeholder [X_N]) — es. "LAN [AZIENDA_1] [IP_1]
+     alfanumerici, esclusi placeholder [X_N]) - es. "LAN [AZIENDA_1] [IP_1]
      (server)" diventa "LAN  (server)" -> troppo scarno per una pagina
      pubblica;
 
@@ -14,7 +14,7 @@ da map_to_taxonomy, poi scarta le entries che dopo anonimizzazione:
      dotted-quad, email, hostname stile WIN*/USG*/NAS*/SRV*/VM<num>, domini
      di terzi fuori allowlist) che la mappa non ha catturato (one-off, casi
      di parsing anomali, categorie che la mappa non modella). Si scarta
-     invece di lasciar passare — piu' sicuro perdere qualche entry marginale
+     invece di lasciar passare - piu' sicuro perdere qualche entry marginale
      che pubblicare un IP interno.
 
 Non modifica il file .md di diff (che resta strumento di revisione manuale
@@ -316,14 +316,14 @@ LEAK_PATTERNS = {
         r"\b(?:Persona-110|SAB\s+Aerospace|sabaerospace)\b", re.IGNORECASE),
     "residue-site-via-Luogo-1": re.compile(r"\bVia\s+Luogo-1\b", re.IGNORECASE),
     "residue-site-elpidio":      re.compile(r"\bPorto\s+Sant['\s]?Elpidio\b", re.IGNORECASE),
-    # Ottetto finale IP tra parentesi tipo '(.168)' o '(.177,' — forma sintetica
+    # Ottetto finale IP tra parentesi tipo '(.168)' o '(.177,' - forma sintetica
     # di graphify per abbreviare "10.61.20.168": non e' un IP full quindi il
     # regex dotted-quad non lo cattura, ma resta un leak parziale.
     "residue-ip-abbreviated":    re.compile(r"\(\.\d{1,3}\b"),
     # NAS INTRA / NAS INTRA2 / NAS INTRA3 / NAS FTP (con spazio o dash),
     # sfuggono al pattern HOSTNAME che vuole tutto uppercase attaccato.
     "residue-host-nas-named":    re.compile(r"\bNAS[\s\-]+(?:INTRA\d?|FTP|HERO)\b", re.IGNORECASE),
-    # VM Ubuntu-YYYY-NAME (es. Ubuntu-1404-DOMV, Ubuntu-1204-eGetrad) — nome
+    # VM Ubuntu-YYYY-NAME (es. Ubuntu-1404-DOMV, Ubuntu-1204-eGetrad) - nome
     # macchina non-uppercase quindi HOSTNAME_RE non lo cattura.
     "residue-vm-ubuntu-named":   re.compile(r"\bUbuntu-\d{3,4}-[A-Za-z]{3,}\b"),
     # Applicativi/servizi interni citati per nome (eGetrad = gestionale storico).

@@ -58,6 +58,17 @@
       "data": "2026-10-21"
     },
     {
+      "id": "brew:gitleaks",
+      "pacchetto": "tools",
+      "scheda": ".claude/templates/tools/presidio-segreti.py",
+      "ruolo": "strumenti",
+      "motivo": "gitleaks per presidio-segreti.py su macOS",
+      "controllo": "versione",
+      "verificato": "8.30.1",
+      "licenza": "MIT",
+      "data": "2026-12-09"
+    },
+    {
       "id": "brew:jq",
       "pacchetto": "agent-catalog",
       "scheda": ".claude/templates/agent-catalog/tools/check-agent-sources.sh",
@@ -262,6 +273,17 @@
       "verificato": "v3.4.4",
       "licenza": "MIT",
       "data": "2026-11-16"
+    },
+    {
+      "id": "github:AgriciDaniel/claude-seo",
+      "pacchetto": "claude-seo",
+      "scheda": ".claude/templates/PACKAGES.md",
+      "ruolo": "skill-e-agenti",
+      "motivo": "Suite SEO per Claude Code (29 skill, 20 agenti), voce di catalogo claude-seo come plugin del client. MIT.",
+      "controllo": "release",
+      "verificato": "v2.7.1",
+      "licenza": "MIT",
+      "data": "2026-12-07"
     },
     {
       "id": "github:ai-job-search-dev/ai-job-search",
@@ -714,6 +736,17 @@
       "data": "2026-11-16"
     },
     {
+      "id": "github:coreyhaines31/marketingskills",
+      "pacchetto": "filone seo",
+      "scheda": "docs/filone-seo-per-siti.md",
+      "ruolo": "candidati",
+      "motivo": "Alternativa a claude-seo vista per descrizione il 2026-12-07, non letta; osservazione del filone seo.",
+      "controllo": "release",
+      "verificato": "v2.14.47",
+      "licenza": "MIT",
+      "data": "2026-12-07"
+    },
+    {
       "id": "github:craftzdog/tmux-claude-hatch",
       "pacchetto": "sistema",
       "scheda": "README.md",
@@ -1155,6 +1188,17 @@
       "verificato": "f569246983ee994aed06517bf8e06a3f10547b6d",
       "licenza": "MIT",
       "data": "2026-11-12"
+    },
+    {
+      "id": "github:Illyism/seo-skills",
+      "pacchetto": "filone seo",
+      "scheda": "docs/filone-seo-per-siti.md",
+      "ruolo": "candidati",
+      "motivo": "Alternativa a claude-seo vista per descrizione il 2026-12-07, non letta; osservazione del filone seo.",
+      "controllo": "release",
+      "verificato": "v1.5.0",
+      "licenza": "MIT",
+      "data": "2026-12-07"
     },
     {
       "id": "github:Imbad0202/academic-research-skills",
@@ -2273,6 +2317,17 @@
       "data": "2026-11-16"
     },
     {
+      "id": "github:Ryze-AI-Adgent/open-seo-mcp-claude-skills",
+      "pacchetto": "filone seo",
+      "scheda": "docs/filone-seo-per-siti.md",
+      "ruolo": "candidati",
+      "motivo": "Alternativa a claude-seo vista per descrizione il 2026-12-07, non letta; osservazione del filone seo.",
+      "controllo": "commit",
+      "verificato": "8a417253da24e8378b609f71fd68411e42d7da7f",
+      "licenza": "MIT",
+      "data": "2026-12-07"
+    },
+    {
       "id": "github:s4ntrx/Cybersecurity-Threats-Guide",
       "pacchetto": "filone cybersecurity",
       "scheda": "docs/filone-cybersecurity.md",
@@ -2492,6 +2547,17 @@
       "verificato": "4d0d2c925a8dac359df5a2d9e82001ff6feeecda",
       "licenza": "MIT",
       "data": "2026-11-23"
+    },
+    {
+      "id": "github:TheCraigHewitt/seomachine",
+      "pacchetto": "filone seo",
+      "scheda": "docs/filone-seo-per-siti.md",
+      "ruolo": "candidati",
+      "motivo": "Alternativa a claude-seo vista per descrizione il 2026-12-07, non letta; osservazione del filone seo.",
+      "controllo": "commit",
+      "verificato": "120e7b46dc07c98382cd4f68ac5b6515ab9f2604",
+      "licenza": "MIT",
+      "data": "2026-12-07"
     },
     {
       "id": "github:thedotmack/claude-mem",
@@ -2782,6 +2848,17 @@
       "data": "2026-10-21"
     },
     {
+      "id": "github:zubair-trabzada/geo-seo-claude",
+      "pacchetto": "filone seo",
+      "scheda": "docs/filone-seo-per-siti.md",
+      "ruolo": "candidati",
+      "motivo": "Alternativa a claude-seo vista per descrizione il 2026-12-07, non letta; osservazione del filone seo.",
+      "controllo": "commit",
+      "verificato": "989cae01e8ebbc42a9ec798eb9e7cb423f5ec89c",
+      "licenza": "MIT",
+      "data": "2026-12-07"
+    },
+    {
       "id": "github:zvec-ai/zvec-grep",
       "pacchetto": "scouting",
       "scheda": "docs/fonti-di-scouting.md",
@@ -2986,6 +3063,16 @@
       "controllo": "versione",
       "verificato": "2.150.1",
       "data": "2026-11-16"
+    },
+    {
+      "id": "pypi:git-filter-repo",
+      "pacchetto": "tools",
+      "scheda": ".claude/templates/tools/riscrittura-storia.py",
+      "ruolo": "strumenti",
+      "motivo": "Riscrittura della storia usata da riscrittura-storia.py: sostituzioni nei contenuti e nei messaggi, commit-map per rimappare le ancore.",
+      "controllo": "versione",
+      "verificato": "2.47.0",
+      "data": "2026-12-04"
     },
     {
       "id": "pypi:graphifyy",
@@ -3373,6 +3460,16 @@
       "scadenza": 180,
       "verificato": "2026-11-12",
       "data": "2026-11-12"
+    },
+    {
+      "id": "winget:Gitleaks.Gitleaks",
+      "pacchetto": "tools",
+      "scheda": ".claude/templates/tools/presidio-segreti.py",
+      "ruolo": "strumenti",
+      "motivo": "gitleaks per presidio-segreti.py: regole dei segreti per formato, in chiudi",
+      "controllo": "manuale",
+      "verificato": "2026-12-09",
+      "data": "2026-12-09"
     },
     {
       "id": "winget:Nimbalyst.Nimbalyst",

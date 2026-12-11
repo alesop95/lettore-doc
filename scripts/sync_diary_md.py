@@ -210,7 +210,7 @@ def convert(docx_path, out_md_path, assets_dir):
     md = re.sub(r'\n{3,}', '\n\n', md)
 
     header = (
-        "# Tassonomia di Competenze IT — Diario tecnico di sviluppo\n\n"
+        "# Tassonomia di Competenze IT - Diario tecnico di sviluppo\n\n"
         "*Versione Markdown del documento "
         "`diario-tecnico-progetto (lettore-doc + skills-repo).docx`. "
         "Le due versioni sono mantenute sincronizzate: vedere `CLAUDE.md` "

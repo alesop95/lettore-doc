@@ -1,0 +1,28 @@
+#!/bin/sh
+# Passo del pre-commit dei commit manuali: ferma il commit se un file in stage contiene un segreto
+# per le regole di gitleaks o per le regole per forma sulla prosa, oppure se gitleaks manca.
+# Nasce dal 2026-12-09, voce del filone sicurezza: gitleaks e le regole per forma trovano insiemi
+# diversi, e una credenziale in prosa era finita in un repository pubblico. Le eccezioni accertate
+# stanno nel livello privato del progetto, _notes/sicurezza/. Senza Python non fa niente.
+#
+# Si installa copiandolo in .githooks/pre-commit.d/ di un progetto che usa l'hook pre-commit di
+# readme-sync. `chiudi` fa lo stesso controllo anche dove questo hook non c'e.
+
+root=$(git rev-parse --show-toplevel)
+py="${PYTHON_CMD:-}"
+if [ -z "$py" ]; then
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+            py="$candidate"
+            break
+        fi
+    done
+fi
+[ -n "$py" ] || exit 0
+
+for cartella in tools .claude/templates/tools; do
+    if [ -f "$root/$cartella/presidio-segreti.py" ]; then
+        exec "$py" "$root/$cartella/presidio-segreti.py" --radice "$root" --stage
+    fi
+done
+exit 0

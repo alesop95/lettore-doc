@@ -233,10 +233,17 @@ def memoria_nascosta(client):
 
 def avvio(client):
     comandi = (AGENTI / "tools" / "Installa-Comandi.ps1").read_text(encoding="utf-8")
+    posta_ok, _ = esegui([sys.executable, str(AGENTI / "tools" / "posta-hook.py"), "--autotest"])
     if client == "claude":
-        return "claude-account$n" in comandi and (AGENTI / "tools" / "Avvia-Claude.ps1").is_file(), "claude-account<N>"
+        fusione = (AGENTI / "tools" / "merge-claude-settings.js").read_text(encoding="utf-8")
+        installa = (AGENTI / "tools" / "Installa-Claude.ps1").read_text(encoding="utf-8")
+        ok = ("claude-account$n" in comandi and (AGENTI / "tools" / "Avvia-Claude.ps1").is_file() and posta_ok
+              and "posta('apertura')" in fusione and "posta('chiusura')" in fusione and "posta-hook.py" in installa)
+        return ok, "claude-account<N>; iscrizione alla cassetta dagli hook di account"
     avvia = (AGENTI / "tools" / "Avvia-Codex.ps1").read_text(encoding="utf-8")
-    return "codex-account$n" in comandi and "AGENTI_PULIZIA_DAL_WRAPPER" in avvia, "codex-account<N>, con il segnale per l'hook di fine sessione"
+    ponte_src = (QUI / "codex-ponte.py").read_text(encoding="utf-8")
+    ok = "codex-account$n" in comandi and "AGENTI_PULIZIA_DAL_WRAPPER" in avvia and posta_ok and "posta-hook.py" in ponte_src
+    return ok, "codex-account<N>, con il segnale per l'hook di fine sessione; iscrizione alla cassetta dal ponte"
 
 
 def strumenti_condivisi(client):

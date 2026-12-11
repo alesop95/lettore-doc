@@ -41,7 +41,7 @@ L'impatto operativo è la prima cosa che la pagina mostra. L'analisi ha in testa
 
 ## Le pagine
 
-Le pagine si generano con il design system che il progetto dichiara in `_notes/.tema.txt`, con caratteri e stile incorporati, quindi si aprono e si inviano come file singoli. Senza dichiarazione il generatore lo dice nella pagina invece di inventare uno stile. La prosa occupa tutta la larghezza del contenitore, e ogni titolo `##` e `###` è comprimibile con il più/meno a destra, come il componente Accordion del design system aziendale: la pagina si apre con le sezioni chiuse e compattate, cioè con poco spazio fra l'una e l'altra e titoli ridotti, così che l'indice dell'analisi stia in una schermata; ha i comandi Espandi tutto e Comprimi tutto in cima ed esce intera in stampa. Un sottolivello si scrive quindi come `###`, non come paragrafo che comincia con il suo nome.
+Le pagine si generano con il design system che il progetto dichiara in `_notes/.tema.txt`, con caratteri e stile incorporati, quindi si aprono e si inviano come file singoli. Senza dichiarazione il generatore lo dice nella pagina invece di inventare uno stile. La prosa occupa tutta la larghezza del contenitore, e ogni titolo `##` e `###` è comprimibile con il più/meno a destra, come il componente Accordion del design system di lavoro: la pagina si apre con le sezioni chiuse e compattate, cioè con poco spazio fra l'una e l'altra e titoli ridotti, così che l'indice dell'analisi stia in una schermata; ha i comandi Espandi tutto e Comprimi tutto in cima ed esce intera in stampa. Un sottolivello si scrive quindi come `###`, non come paragrafo che comincia con il suo nome.
 
 ## I limiti dichiarati
 

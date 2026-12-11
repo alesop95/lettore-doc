@@ -40,13 +40,13 @@ set -u
 # risolve da $CLAUDE_CONFIG_DIR e in sua mancanza da $HOME/.claude, e comunque lo valida.
 BASE="<CLAUDE_CONFIG_DIR>"
 # KEEP_PREFIXES: prefissi degli slug da preservare, separati da spazio. SPECIFICI DELLA
-# MACCHINA. Su Windows uno per disco di sviluppo (es. "D-- E--"); su POSIX gli slug
+# MACCHINA. Su Windows uno per disco di sviluppo (es. "X-- Y--"); su POSIX gli slug
 # derivano dal percorso assoluto, quindi il prefisso ha la forma della radice di sviluppo
 # resa come slug (es. "-home-utente-dev-"). Non si indovina: si legge da --list.
 KEEP_PREFIXES="<KEEP_PREFIXES>"
 # KEEP_PATH_PREFIXES: prefissi di PERCORSO da preservare dentro 'projects' di
 # .claude.json (blocco 4). Sono percorsi, non slug: su Windows la radice del disco dei
-# progetti ("D:"), su POSIX la radice della cartella di sviluppo ("/home/utente/dev").
+# progetti ("X:"), su POSIX la radice della cartella di sviluppo ("/home/utente/dev").
 # Un elemento per prefisso.
 KEEP_PATH_PREFIXES=("<KEEP_PATH_PREFIXES>")
 # Deroga esplicita alla guardia dell'insieme vuoto (blocco 0.3): si passa nell'ambiente
@@ -129,7 +129,7 @@ fi
 # 0.3 i prefissi parlano di QUESTA macchina. E' la guardia che conta davvero: un insieme
 # di prefissi corretto altrove non corrisponde a nessuno slug qui, l'insieme preservato
 # risulta vuoto e il wipe cancellerebbe l'intero magazzino senza segnalare niente. Il
-# caso tipico e' un 'D--' portato su Linux, dove gli slug derivano da /home.
+# caso tipico e' un prefisso di disco portato su Linux, dove gli slug derivano da /home.
 matches_keep() {
   local b="$1" prefix
   for prefix in $KEEP_PREFIXES; do

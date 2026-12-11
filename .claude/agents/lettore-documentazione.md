@@ -37,7 +37,7 @@ Il tuo flusso di lavoro è:
 
 Quando l'utente ti chiede di indicizzare o analizzare la cartella:
 
-### Fase 1 — Inventario
+### Fase 1 - Inventario
 ```bash
 python scripts/parse_docx.py --input "<cartella>" --output ./_intermediate/structure.json
 ```
@@ -45,13 +45,13 @@ Lo script produce un JSON con: per ogni file, gerarchia di headings, conteggio p
 
 Leggi `structure.json` per capire cosa hai davanti. Se sono >50 documenti, segnalalo all'utente e proponi una strategia (es. inizia da una sottocartella).
 
-### Fase 2 — Estrazione entità
+### Fase 2 - Estrazione entità
 ```bash
 python scripts/extract_entities.py --structure ./_intermediate/structure.json --full-text ./_intermediate/sections/ --output ./_intermediate/entities.json
 ```
 Estrae: nomi propri, sigle, acronimi, codici progetto, riferimenti normativi, date, importi. Lavora su pattern regex + heuristica linguistica italiana, senza chiamare API.
 
-### Fase 3 — Costruzione grafo
+### Fase 3 - Costruzione grafo
 ```bash
 python scripts/build_knowledge_graph.py --entities ./_intermediate/entities.json --structure ./_intermediate/structure.json --output ./_intermediate/graph.json
 ```
@@ -61,10 +61,10 @@ Calcola le relazioni tra documenti basandosi su:
 - Stessa cartella o stesso prefisso di nome file
 - Date contigue (sequenza temporale)
 
-### Fase 4 — Sintesi narrative (qui interviene Claude)
+### Fase 4 - Sintesi narrative (qui interviene Claude)
 Per ogni documento, leggi `_intermediate/sections/<nome-file>.json` e scrivi una sintesi in italiano (150-200 parole) che catturi: scopo del documento, attori coinvolti, output/deliverable, relazioni temporali. **Una sintesi alla volta**, in sessioni separate se sono tanti, per non saturare la finestra.
 
-### Fase 5 — Generazione vault
+### Fase 5 - Generazione vault
 ```bash
 python scripts/generate_vault.py --graph ./_intermediate/graph.json --summaries ./_intermediate/summaries/ --output ./vault-output/
 ```
@@ -115,8 +115,8 @@ hash_origine: <sha256_primi_8_caratteri>
 
 ## Risorse disponibili
 
-- **Skill** `parsing-docx` — strategie dettagliate di parsing token-efficient
-- **Skill** `grafo-conoscenza` — euristica per il calcolo delle relazioni
+- **Skill** `parsing-docx` - strategie dettagliate di parsing token-efficient
+- **Skill** `grafo-conoscenza` - euristica per il calcolo delle relazioni
 - **Script** `scripts/parse_docx.py`, `extract_entities.py`, `build_knowledge_graph.py`, `generate_vault.py`
 
 Carica le skill quando l'utente ti chiede dettagli specifici su parsing o grafo. Per esecuzione standard, segui le 5 fasi sopra senza caricare nulla in più.

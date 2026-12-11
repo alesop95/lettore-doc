@@ -1,12 +1,12 @@
-# Case study operativi — lettore-doc + skills-repo
+# Case study operativi - lettore-doc + skills-repo
 
-Tutti i casi d'uso reali con comandi concreti. I path usano le variabili di ambiente gia' settate nel sistema.
+Tutti i casi d'uso reali con comandi concreti. I path usano le variabili di ambiente già settate nel sistema.
 
 ---
 
-## Caso 1 — Primo run assoluto su una cartella sorgente
+## Caso 1 - Primo run assoluto su una cartella sorgente
 
-**Scenario**: il sistema e' appena stato installato. Nessun run precedente. Vuoi processare per la prima volta `LETTERDOC_SOURCE_ONEDRIVE`.
+**Scenario**: il sistema è appena stato installato. Nessun run precedente. Vuoi processare per la prima volta `LETTERDOC_SOURCE_ONEDRIVE`.
 
 ```powershell
 # Apri Claude Code sulla cartella sorgente
@@ -20,7 +20,7 @@ Dentro Claude Code:
 /graphify .
 ```
 
-Attendi il completamento (10-30 min su corpus grande). Leggi `graphify-out/GRAPH_REPORT.md` per verificare la qualita' dell'estrazione.
+Attendi il completamento (10-30 min su corpus grande). Leggi `graphify-out/GRAPH_REPORT.md` per verificare la qualità dell'estrazione.
 
 ```powershell
 # Torna su lettore-doc e lancia la pipeline offline
@@ -63,9 +63,9 @@ git push
 
 ---
 
-## Caso 2 — Aggiornamento mensile (corpus invariato + nuovi documenti)
+## Caso 2 - Aggiornamento mensile (corpus invariato + nuovi documenti)
 
-**Scenario**: e' passato un mese. Hai aggiunto nuovi file alla cartella sorgente ma la maggior parte dei documenti non e' cambiata. Vuoi un refresh efficiente.
+**Scenario**: è passato un mese. Hai aggiunto nuovi file alla cartella sorgente ma la maggior parte dei documenti non è cambiata. Vuoi un refresh efficiente.
 
 ```powershell
 # graphify --update processa solo i file modificati dal run precedente
@@ -108,11 +108,11 @@ git commit -m "Monthly taxonomy update — $(Get-Date -Format 'yyyy-MM-dd')"
 git push
 ```
 
-**Risparmio token**: proporzionale alla percentuale di file invariati. Su 200 file di cui 10 modificati, il risparmio e' circa 95%.
+**Risparmio token**: proporzionale alla percentuale di file invariati. Su 200 file di cui 10 modificati, il risparmio è circa 95%.
 
 ---
 
-## Caso 3 — Nuovo progetto completato (case study dal documento incollato)
+## Caso 3 - Nuovo progetto completato (case study dal documento incollato)
 
 **Scenario**: hai appena completato una migrazione server. Hai prodotto tre .docx con analisi tecnica, configurazioni e verbale. Li hai salvati in una sottocartella dedicata. Vuoi che le competenze appaiano sul sito entro stasera.
 
@@ -156,7 +156,7 @@ notepad _intermediate\taxonomy_diff.md
 - `Fit [Infrastructure] Infrastructure & Virtualization` -> Proxmox VE Cluster Migration, High Availability Configuration: corretto, tieni.
 - `Fit [Infrastructure] Backup & Disaster Recovery` -> Veeam Backup Strategy: corretto, tieni.
 - `Fit [IT Operations] System Administration` -> SSH Tunnel Configuration: corretto, tieni.
-- `Fit [Infrastructure] Networking & Security` -> SSH Multi-Account Setup: falso positivo (e' documentazione Git non rete aziendale). Elimina.
+- `Fit [Infrastructure] Networking & Security` -> SSH Multi-Account Setup: falso positivo (è documentazione Git non rete aziendale). Elimina.
 - `New Capability [Infrastructure]` -> "Proxmox Ve Cluster Migration": rinomina in taxonomy_diff.md come "Proxmox VE & HA Cluster Operations", slug `proxmox-ha-cluster`, file `infrastructure/proxmox-ha-cluster.md`.
 
 ```powershell
@@ -190,7 +190,7 @@ git push
 
 ---
 
-## Caso 4 — Elaborare piu' sorgenti in sequenza
+## Caso 4 - Elaborare più sorgenti in sequenza
 
 **Scenario**: vuoi processare sia OneDrive che Google Drive Portfolio in un unico ciclo e aggregare le skill da entrambe.
 
@@ -258,7 +258,7 @@ git push
 
 ---
 
-## Caso 5 — Vault Obsidian privato (navigazione locale della documentazione)
+## Caso 5 - Vault Obsidian privato (navigazione locale della documentazione)
 
 **Scenario**: vuoi esplorare le relazioni tra documenti in locale, cercare chi cita chi, navigare il grafo privato.
 
@@ -283,7 +283,7 @@ Navigazione di partenza: `index.md` (Mappa della Conoscenza). Graph view: `Ctrl+
 
 ---
 
-## Caso 6 — Sintesi narrative con il subagente (vault privato)
+## Caso 6 - Sintesi narrative con il subagente (vault privato)
 
 **Scenario**: hai generato il vault ma le pagine mostrano il placeholder "Sintesi non ancora generata". Vuoi aggiungere le sintesi.
 
@@ -311,7 +311,7 @@ A sintesi completate:
 
 ---
 
-## Caso 7 — Aggiunta manuale di una Capability senza graphify
+## Caso 7 - Aggiunta manuale di una Capability senza graphify
 
 **Scenario**: hai competenze su un'area non ancora nella tassonomia e vuoi aggiungerla manualmente senza aspettare un run graphify.
 
@@ -350,7 +350,7 @@ git push
 
 ---
 
-## Caso 8 — Utilizzo ortogonale: Knowledge Graph del portfolio
+## Caso 8 - Utilizzo ortogonale: Knowledge Graph del portfolio
 
 **Scenario**: vuoi aggiornare la visualizzazione interattiva del portfolio (il `graph.html` che mostra le relazioni tra Capability come grafo navigabile). Da fare quando la struttura della tassonomia cambia significativamente.
 
@@ -386,7 +386,7 @@ git commit -m "Update Skills Knowledge Graph"
 git push
 ```
 
-**Risultato**: `alesop95.github.io/skills/graphify-out/graph.html` mostra il grafo interattivo. I god nodes (Capability con piu' connessioni) riflettono le aree di maggiore trasversalita' del tuo profilo.
+**Risultato**: `alesop95.github.io/skills/graphify-out/graph.html` mostra il grafo interattivo. I god nodes (Capability con più connessioni) riflettono le aree di maggiore trasversalità del tuo profilo.
 
 **Nota**: consuma token (graphify legge tutti i .md di docs/). Stimato: ~30 file .md * 1.500 token = ~45k token per run.
 
@@ -399,7 +399,7 @@ git push
 | Primo setup del sistema | Caso 1 | Alti (corpus intero) |
 | Nuovo progetto finito oggi | Caso 3 | Bassi (3-10 file) |
 | Refresh mensile | Caso 2 | Bassi (solo file modificati) |
-| Piu' sorgenti insieme | Caso 4 | Medi (per sorgente) |
+| Più sorgenti insieme | Caso 4 | Medi (per sorgente) |
 | Esplorare la documentazione in locale | Caso 5 | Zero |
 | Aggiungere sintesi narrative al vault | Caso 6 | Medi |
 | Nuova area di competenza da aggiungere | Caso 7 | Zero |

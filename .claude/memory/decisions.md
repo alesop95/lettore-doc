@@ -4,7 +4,7 @@
 
 ## ADR-001 — Deterministico prima del linguistico
 
-Contesto: corpora documentali enormi, costo token e necessita di riproducibilita. Decisione: tutto il lavoro deterministico (parsing, regex, grafo, generazione, classificazione) in script Python con stati JSON ispezionabili; l'LLM solo per il salto semantico. Conseguenze: riproducibilita, costo quasi nullo, ispezionabilita degli stati intermedi.
+Contesto: corpora documentali enormi, costo token e necessita di riproducibilità. Decisione: tutto il lavoro deterministico (parsing, regex, grafo, generazione, classificazione) in script Python con stati JSON ispezionabili; l'LLM solo per il salto semantico. Conseguenze: riproducibilità, costo quasi nullo, ispezionabilità degli stati intermedi.
 
 ## ADR-002 — Confine di sicurezza fisico tra repo privato e pubblico
 
@@ -12,7 +12,7 @@ Contesto: i documenti sorgente contengono dati sensibili. Decisione: due reposit
 
 ## ADR-003 — Disclosure progressiva a tre livelli
 
-Contesto: una cartella di documenti puo valere oltre un milione di token. Decisione: accesso ai documenti per livelli (scheletro, preview, sezione completa on-demand). Conseguenze: si lavora su corpora grandi a basso costo di contesto.
+Contesto: una cartella di documenti può valere oltre un milione di token. Decisione: accesso ai documenti per livelli (scheletro, preview, sezione completa on-demand). Conseguenze: si lavora su corpora grandi a basso costo di contesto.
 
 ## ADR-004 — Classificazione per recall e export idempotente
 

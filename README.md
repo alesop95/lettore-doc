@@ -2,7 +2,7 @@
 
 Sistema per estrarre skill da documentazione locale (`.docx`, `.txt`, `.md`) e pubblicarle su un sito web statico come tassonomia navigabile di competenze.
 
-Se hai perso il filo, parti da `STATO-DEL-PROGETTO.md`: e' la fotografia d'insieme dei flussi, dello stato reale e di dove vive ogni tipo di verita'. Per l'architettura di dettaglio vedere `GUIDA-TECNICA.md`. Questo README contiene i comandi operativi.
+Se hai perso il filo, parti da `STATO-DEL-PROGETTO.md`: è la fotografia d'insieme dei flussi, dello stato reale e di dove vive ogni tipo di verità. Per l'architettura di dettaglio vedere `GUIDA-TECNICA.md`. Questo README contiene i comandi operativi.
 
 ---
 
@@ -44,7 +44,7 @@ E:\lettore-doc\
 └── GUIDA-TECNICA.md
 ```
 
-La cartella `.claude/` contiene anche `memory/` (stato e work-log), `context/` (schede tecniche per area) e `rules/` (regole vincolanti per l'agente). La mappa completa di cosa sta dove e' nella sezione 6 di `STATO-DEL-PROGETTO.md`.
+La cartella `.claude/` contiene anche `memory/` (stato e work-log), `context/` (schede tecniche per area) e `rules/` (regole vincolanti per l'agente). La mappa completa di cosa sta dove è nella sezione 6 di `STATO-DEL-PROGETTO.md`.
 
 ---
 
@@ -112,7 +112,7 @@ sources:
 
 ## Riprendere il lavoro (state tracking ingest)
 
-Ad ogni nuova sessione di lavoro su `lettore-doc`, la prima azione utile e' guardare lo stato corrente dell'ingest e capire se ci sono file modificati sul disco rispetto all'ultimo ciclo. Lo state tracker (`scripts\ingest_state.py`) mantiene uno snapshot sha256+mtime per file di ogni subfolder sorgente gia' ingerita, in `_intermediate\ingest_state.json` (locale, non versionato).
+Ad ogni nuova sessione di lavoro su `lettore-doc`, la prima azione utile è guardare lo stato corrente dell'ingest e capire se ci sono file modificati sul disco rispetto all'ultimo ciclo. Lo state tracker (`scripts\ingest_state.py`) mantiene uno snapshot sha256+mtime per file di ogni subfolder sorgente già ingerita, in `_intermediate\ingest_state.json` (locale, non versionato).
 
 ### Digest di apertura sessione
 
@@ -139,7 +139,7 @@ Da eseguire una volta, al termine di un ciclo di ingest, dopo `--apply` su `skil
     --commit (git -C $env:LETTERDOC_SKILLS_REPO rev-parse HEAD)
 ```
 
-Da quel momento, ogni sessione successiva mostrera' i delta rispetto a quello snapshot. Le subfolder che non sono mai state ingerite non compaiono nel digest finche' non vengono registrate la prima volta.
+Da quel momento, ogni sessione successiva mostrerà i delta rispetto a quello snapshot. Le subfolder che non sono mai state ingerite non compaiono nel digest finché non vengono registrate la prima volta.
 
 ### Avviare graphify con il modello corretto
 
@@ -151,13 +151,13 @@ Le sessioni `/graphify` girano dentro la cartella sorgente, non nella root del p
 
 Apre Claude Code dentro la subfolder con `--model claude-opus-4-7`; dentro la sessione lanciare poi `/graphify .`.
 
-Sulle macchine con piu' account Claude Code configurati (directory `%USERPROFILE%\.claude-<name>`) si sceglie l'account con `-Account`:
+Sulle macchine con più account Claude Code configurati (directory `%USERPROFILE%\.claude-<name>`) si sceglie l'account con `-Account`:
 
 ```powershell
 .\scripts\start_graphify.ps1 -SourceFolder "..." -Account account2
 ```
 
-Lo script setta `CLAUDE_CONFIG_DIR` solo per il processo figlio: la selezione vale unicamente per quella sessione graphify e non modifica lo stato dell'utente. Se `-Account` e' omesso, la sessione eredita il default del terminale corrente.
+Lo script setta `CLAUDE_CONFIG_DIR` solo per il processo figlio: la selezione vale unicamente per quella sessione graphify e non modifica lo stato dell'utente. Se `-Account` è omesso, la sessione eredita il default del terminale corrente.
 
 ---
 
@@ -167,9 +167,9 @@ Questa pipeline estrae skill dai documenti sorgente e aggiorna `skills-repo` (il
 
 ### Passo 0 - Selezione e pre-flight (nessun token)
 
-I documenti del ciclo si scelgono a mano e si copiano in `_intermediate\src\<nome-ciclo>\`. Si escludono i materiali contrattuali e commerciali, i dati di terzi, e si neutralizza qualsiasi nome di file che contenga un dato personale. La cartella con gli originali va aggiunta a **entrambi** `.gitignore` e `.graphifyignore`, perche' contiene documenti aziendali non anonimizzati.
+I documenti del ciclo si scelgono a mano e si copiano in `_intermediate\src\<nome-ciclo>\`. Si escludono i materiali contrattuali e commerciali, i dati di terzi, e si neutralizza qualsiasi nome di file che contenga un dato personale. La cartella con gli originali va aggiunta a **entrambi** `.gitignore` e `.graphifyignore`, perché contiene documenti aziendali non anonimizzati.
 
-Poi il pre-flight, che replica il filtro sui nomi di graphify. Il default e' sola verifica e non scrive nulla:
+Poi il pre-flight, che replica il filtro sui nomi di graphify. Il default è sola verifica e non scrive nulla:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\prepare_graphify_source.py `
@@ -179,7 +179,7 @@ Poi il pre-flight, che replica il filtro sui nomi di graphify. Il default e' sol
   --folder "_intermediate\src\<nome-ciclo>" --apply
 ```
 
-L'`--apply` produce `<nome-ciclo>-sanitized\` con i documenti convertiti in Markdown e i soli nomi neutralizzati. E' su questa cartella che gira graphify, non sull'originale. Il passo non e' opzionale: graphify scarta in silenzio i file il cui nome contiene termini che sembrano segreti, e una policy intitolata "Configurazione-password-Windows.docx" spariva dal corpus senza segnale.
+L'`--apply` produce `<nome-ciclo>-sanitized\` con i documenti convertiti in Markdown e i soli nomi neutralizzati. È su questa cartella che gira graphify, non sull'originale. Il passo non è opzionale: graphify scarta in silenzio i file il cui nome contiene termini che sembrano segreti, e una policy intitolata "Configurazione-password-Windows.docx" spariva dal corpus senza segnale.
 
 ### Passo 1 - graphify sulla cartella preparata (consuma token Claude Code)
 
@@ -224,7 +224,7 @@ cd E:\lettore-doc
 notepad _intermediate\taxonomy_diff.md
 ```
 
-Si parte dai fit marcati `DA VERIFICARE`, che sono quelli la cui destinazione non e' determinata dal punteggio: margine entro `REVIEW_MARGIN` sul secondo classificato, oppure decisione poggiata su un solo token. Per ognuno il diff riporta il secondo classificato col suo punteggio e i token che hanno deciso, e sui pareggi il secondo e' spesso la destinazione giusta. Si eliminano poi i falsi positivi dalla sezione "Fit", si accettano o rinominano le "New Capabilities", si scartano le "New Domains" non rilevanti.
+Si parte dai fit marcati `DA VERIFICARE`, che sono quelli la cui destinazione non è determinata dal punteggio: margine entro `REVIEW_MARGIN` sul secondo classificato, oppure decisione poggiata su un solo token. Per ognuno il diff riporta il secondo classificato col suo punteggio e i token che hanno deciso, e sui pareggi il secondo è spesso la destinazione giusta. Si eliminano poi i falsi positivi dalla sezione "Fit", si accettano o rinominano le "New Capabilities", si scartano le "New Domains" non rilevanti.
 
 ### Passo 6 - Gate dei residui (obbligatorio)
 
@@ -234,7 +234,7 @@ Si parte dai fit marcati `DA VERIFICARE`, che sono quelli la cui destinazione no
   --output _intermediate\taxonomy_diff.sanitized.json
 ```
 
-E' il file **sanitizzato** che va in export, non il diff grezzo. Leggere il report: dice quante entries ha scartato e per quale regola, e quante mascherature ha applicato. Zero mascherature su un corpus aziendale e' piu' sospetto di molte.
+È il file **sanitizzato** che va in export, non il diff grezzo. Leggere il report: dice quante entries ha scartato e per quale regola, e quante mascherature ha applicato. Zero mascherature su un corpus aziendale è più sospetto di molte.
 
 ### Passo 7 - Applicare (dry-run poi apply)
 
@@ -250,7 +250,7 @@ E' il file **sanitizzato** che va in export, non il diff grezzo. Leggere il repo
   --skills-repo $env:LETTERDOC_SKILLS_REPO --apply
 ```
 
-Il dry-run elenca anche i collocamenti obsoleti, cioe' le evidenze pubblicate che questo diff non prevede piu' su quella pagina. Per rimuoverle servono `--prune-moved`, sicuro, oppure `--prune-unexpected`, invasivo; per riscrivere un blocco gia' pubblicato serve `--refresh`. Le tre modalita' sono spiegate nella sezione 4 di `STATO-DEL-PROGETTO.md`.
+Il dry-run elenca anche i collocamenti obsoleti, cioè le evidenze pubblicate che questo diff non prevede più su quella pagina. Per rimuoverle servono `--prune-moved`, sicuro, oppure `--prune-unexpected`, invasivo; per riscrivere un blocco già pubblicato serve `--refresh`. Le tre modalità sono spiegate nella sezione 4 di `STATO-DEL-PROGETTO.md`.
 
 ### Passo 8 - Controlli di riservatezza (con l'apply fatto e nulla committato)
 
@@ -360,9 +360,9 @@ Gli script Python della pipeline vault Obsidian sono completamente offline. Il c
 
 graphify trasmette il contenuto dei documenti al modello Claude durante la sessione Claude Code. I documenti vengono processati nell'account Claude dell'utente autenticato. La policy di Anthropic per i piani Team e superiori esclude l'uso dei dati per il training del modello.
 
-La difesa della riservatezza e' a quattro strati, perche' ognuno ha fallito almeno una volta da solo. La separazione fisica fra i due repository, con un solo script autorizzato a scrivere in quello pubblico. La `anonymization_map` costruita da `enrich_graph.py`, che `export_to_taxonomy.py` applica a ogni testo in uscita, compreso il nome del file citato come fonte: ragioni sociali, nomi di persona, email, IP e hostname diventano `[AZIENDA_N]`, `[PERSONA_N]`, `[EMAIL_N]`, `[IP_N]`, `[HOSTNAME_N]`. Il gate `sanitize_taxonomy_diff.py`, che ispeziona il testo dopo l'anonimizzazione e scarta o scruba i residui che la mappa ha mancato. E la ricerca manuale delle stringhe sensibili nel diff reale prima del commit, che e' lo strato che ha trovato la sola fuga vera della storia del progetto mentre gli altri tre erano verdi. Il dettaglio e' nella sezione 5 di `STATO-DEL-PROGETTO.md`.
+La difesa della riservatezza è a quattro strati, perché ognuno ha fallito almeno una volta da solo. La separazione fisica fra i due repository, con un solo script autorizzato a scrivere in quello pubblico. La `anonymization_map` costruita da `enrich_graph.py`, che `export_to_taxonomy.py` applica a ogni testo in uscita, compreso il nome del file citato come fonte: ragioni sociali, nomi di persona, email, IP e hostname diventano `[AZIENDA_N]`, `[PERSONA_N]`, `[EMAIL_N]`, `[IP_N]`, `[HOSTNAME_N]`. Il gate `sanitize_taxonomy_diff.py`, che ispeziona il testo dopo l'anonimizzazione e scarta o scruba i residui che la mappa ha mancato. E la ricerca manuale delle stringhe sensibili nel diff reale prima del commit, che è lo strato che ha trovato la sola fuga vera della storia del progetto mentre gli altri tre erano verdi. Il dettaglio è nella sezione 5 di `STATO-DEL-PROGETTO.md`.
 
-Una precisazione sulla policy: la ragione sociale nuda non e' trattata come segreto, perche' la pagina di presentazione della tassonomia dichiara volutamente ruolo e datore di lavoro. Sono trattati come segreti l'infrastruttura e le persone.
+Una precisazione sulla policy: la ragione sociale nuda non è trattata come segreto, perché la pagina di presentazione della tassonomia dichiara volutamente ruolo e datore di lavoro. Sono trattati come segreti l'infrastruttura e le persone.
 
 ---
 
