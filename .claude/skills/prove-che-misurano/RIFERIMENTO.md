@@ -667,3 +667,7 @@ Le console dei registri aprono una ricerca su un intervallo predefinito breve, s
 Uno strumento che costruisce comandi per una riga di comando esterna e si prova con un esecutore finto resta verde anche quando passa un argomento che il programma rifiuta. Caso di un progetto istanziato (L-071, 2026-12-03): il login di `gcloud` riceveva `--update-adc=false`, ma `--update-adc` è un interruttore che non prende valori; `gcloud` usciva con 2, il browser non si apriva, e l'autotest restava verde perché il finto accettava qualunque cosa.
 
 La prova che lo vede passa ogni comando costruito dallo strumento al programma installato con `--help`, in una configurazione vuota e usa e getta: molte righe di comando, `gcloud` compreso, analizzano gli argomenti prima di stampare l'aiuto ed escono con un errore su uno sbagliato, senza leggere né scrivere credenziali. I comandi stanno in costanti o funzioni condivise fra lo strumento e la prova, così la prova esercita gli stessi argomenti e non una loro copia. La prova si salta, dicendolo, solo dove il programma non è installato; e si verifica che cada rimettendo in memoria l'argomento sbagliato.
+
+## Fonti, spoglio, consegne e selezione dei file
+
+Per verifiche su identità e copertura delle fonti, ripresa dello spoglio, anteprime, archivi di prove, riferimenti comuni o configurazioni che selezionano file, consultare [FONTI-E-ARTEFATTI.md](FONTI-E-ARTEFATTI.md). Contiene le controprove dei contratti distinti e della selezione Git; si carica quando il caso li richiede.

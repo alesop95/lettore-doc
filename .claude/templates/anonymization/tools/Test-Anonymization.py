@@ -63,6 +63,7 @@ import argparse
 import collections
 import io
 import json
+import hashlib
 import os
 import re
 import subprocess
@@ -266,6 +267,34 @@ def escludi_per_decisione(pat, trovati):
     sono elencate una per una: un prefisso escluso per gli importi resta controllato per
     gli indirizzi, i nomi e i segreti.
     """
+    # Le eccezioni locali proteggono soltanto una riga intera gia' revisionata.
+    # Il digest comprende categoria e percorso; i numeri di riga possono cambiare.
+    ammessi = {(v.get("file"), v.get("categoria"), v.get("sha256_riga"))
+               for v in pat.get("riscontri_ammessi", []) if v.get("motivo", "").strip()}
+    if ammessi:
+        righe = {}
+        esaminati = collections.defaultdict(list)
+        quanti = 0
+        for cat, elenco in trovati.items():
+            for r in elenco:
+                path = r[0].replace("\\", "/")
+                if path not in righe:
+                    try:
+                        with io.open(path, encoding="utf-8", errors="replace") as fh:
+                            righe[path] = fh.read().split("\n")
+                    except (IOError, OSError):
+                        righe[path] = []
+                lines = righe[path]
+                digest = None
+                if 0 < r[1] <= len(lines):
+                    payload = cat + "\0" + path + "\0" + lines[r[1]-1].rstrip("\r")
+                    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+                if digest is not None and (path, cat, digest) in ammessi:
+                    quanti += 1
+                else:
+                    esaminati[cat].append(r)
+        print("eccezioni puntuali: %d riscontri ammessi" % quanti)
+        trovati = esaminati
     voci = ESCLUSIONI_PREDEFINITE + [v for v in pat.get("percorsi_esclusi_per_decisione", [])
             if v.get("prefisso") and v.get("categorie") and v.get("motivo")]
     if not voci:
@@ -566,7 +595,7 @@ def main():
 
     ordine = ["IP REALE", "MAC REALE", "SEGRETO LETTERALE", "NOME PROPRIO", "EMAIL PERSONALE",
               "TELEFONO", "IBAN", "CARTA DI PAGAMENTO", "PIVA/CF", "IMPORTO",
-              "IP privato fuori schema", "IP pubblico da valutare"]
+              "IP privato fuori schema", "IP pubblico da valutare", "RIFERIMENTO PERSONALE da valutare"]
 
     bloccanti = 0
     da_guardare = 0

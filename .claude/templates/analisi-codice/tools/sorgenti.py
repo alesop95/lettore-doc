@@ -162,15 +162,32 @@ def main():
         if famiglia in facoltative and famiglia not in chieste:
             continue
         nome = nome_locale(repo, senza_prefisso)
-        sha, errore = scarica(repo, ramo, SORGENTI / nome, nome in completa)
-        manifesto["sorgenti"][nome] = {"repo": repo, "ramo": ramo, "famiglia": famiglia,
-                                       "commit": sha, "accessibile": sha is not None,
-                                       **({"errore": errore} if errore else {})}
-        print(f"{'ok ' if sha else 'NO '} {famiglia:17} {repo}@{ramo} {sha[:8] if sha else errore}")
+        dest = SORGENTI / nome
+        sha, errore = scarica(repo, ramo, dest, nome in completa)
+        voce = {"repo": repo, "ramo": ramo, "famiglia": famiglia, "commit": sha, "accessibile": sha is not None}
+        # Dal 15/12/2026 (L-130 di un progetto istanziato): un aggiornamento fallito su un clone che
+        # esiste non lo rende inaccessibile. Prima la voce diventava commit null e accessibile false
+        # anche con il clone intatto, e ricerca.py saltava in silenzio la verifica di tutti i link.
+        # Ora la voce conserva il commit del clone e dichiara che non e' aggiornato, con l'errore.
+        if sha is None and (dest / ".git").exists():
+            rimasto = esegui(["git", "-C", str(dest), "rev-parse", "HEAD"]).stdout.strip()
+            if re.fullmatch(r"[0-9a-f]{40}", rimasto):
+                voce.update(commit=rimasto, accessibile=True, aggiornato=False)
+        if errore:
+            voce["errore"] = errore
+        manifesto["sorgenti"][nome] = voce
+        if sha:
+            print(f"ok  {famiglia:17} {repo}@{ramo} {sha[:8]}")
+        elif voce["accessibile"]:
+            print(f"VEC {famiglia:17} {repo}@{ramo} {voce['commit'][:8]}, non aggiornato: {errore}")
+        else:
+            print(f"NO  {famiglia:17} {repo}@{ramo} {errore}")
 
     MANIFESTO.write_text(json.dumps(manifesto, indent=2, ensure_ascii=False), encoding="utf-8")
     ok = sum(1 for v in manifesto["sorgenti"].values() if v["accessibile"])
-    print(f"sorgenti: {ok} accessibili su {len(manifesto['sorgenti'])} nel manifesto {MANIFESTO}")
+    vecchi = sum(1 for v in manifesto["sorgenti"].values() if v.get("aggiornato") is False)
+    print(f"sorgenti: {ok} accessibili su {len(manifesto['sorgenti'])} nel manifesto {MANIFESTO}"
+          + (f", {vecchi} non aggiornati al ramo" if vecchi else ""))
 
 
 if __name__ == "__main__":

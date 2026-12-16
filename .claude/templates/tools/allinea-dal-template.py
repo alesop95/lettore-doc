@@ -843,6 +843,43 @@ def main():
         for src in sorted(x for x in testa if x.startswith(base_passi)):
             valuta(".githooks/pre-commit.d/" + src[len(base_passi):], src, blob.get(src, set()))
 
+    # Le scelte del gate hanno un contratto di istanza: una copia nel magazzino
+    # non sostituisce i file che il progetto ha deciso di usare.
+    helper_pac = Path(__file__).with_name("verifica-pacchetti.py")
+    if not helper_pac.is_file():
+        helper_pac = tpl / ".claude/templates/tools/verifica-pacchetti.py"
+    spec_pac = importlib.util.spec_from_file_location("verifica_pacchetti", helper_pac)
+    pacchetti = importlib.util.module_from_spec(spec_pac)
+    spec_pac.loader.exec_module(pacchetti)
+    ricette = json.loads(leggi_blob(tpl, testa[pacchetti.RICETTE])) if pacchetti.RICETTE in testa else {}
+    catalogo_rel = ".claude/templates/PACKAGES.md"
+    catalogo = leggi_blob(tpl, testa[catalogo_rel]).decode("utf-8") if catalogo_rel in testa else ""
+    assenti = []
+    for nome, origine, destinazione in pacchetti.piano(prj, ricette, testa, assenti):
+        precedenti = [e for e in esiti if e["file"] == destinazione]
+        if any(e.get("template") not in (None, origine) for e in precedenti):
+            raise ValueError("destinazione del pacchetto già gestita da un'altra origine: " + destinazione)
+        if not precedenti or any(e.get("template") is None for e in precedenti):
+            esiti[:] = [e for e in esiti if e["file"] != destinazione]
+            valuta(destinazione, origine, blob.get(origine, set()))
+
+    # Un pacchetto la cui origine non e' piu' pubblicata non rende il progetto non misurabile:
+    # il file resta com'e' e si segnala come conflitto da decidere a mano (L-118, 2026-12-15).
+    for nome, origine, destinazione in assenti:
+        esiti.append({"file": destinazione, "esito": "CONFLITTO", "template": origine,
+                      "nota": "origine del pacchetto " + nome + " assente dalla versione pubblicata: il file resta com'e'"})
+
+    # 6b. il ponte Codex appartiene al rapporto della passata in ogni progetto. Fino al
+    # 2026-11-30 si valutava solo dove il progetto aveva gia' AGENTS.md o .agents/skills, e
+    # Codex era una scelta del progetto; da quella data, su direttiva del proprietario, Claude
+    # Code e Codex si comportano in modo identico ovunque, quindi il ponte arriva anche dove
+    # mancava (principio di parita', PROJECT-SYSTEM.md sezione 25).
+    ponte_codex = ".claude/templates/AGENTS.md"
+    if ponte_codex in testa:
+        valuta("AGENTS.md", ponte_codex, blob.get(ponte_codex, set()))
+
+    # Prima le istanze dei pacchetti, poi le risoluzioni: anche i loro file devono
+    # essere nel perimetro quando --risolto cerca il corrispondente nel template.
     # 6. file risolti a mano, su richiesta esplicita
     if a.risolto:
         oggi = __import__("datetime").date.today().isoformat()
@@ -866,34 +903,6 @@ def main():
                              encoding="utf-8", newline="\n")
         esiti.append({"file": FILE_RISOLTI, "esito": "VECCHIO", "_dati": f_risolti.read_bytes(),
                       "nota": "registro e contenuti fusi appartengono allo stesso perimetro"})
-
-    # Le scelte del gate hanno un contratto di istanza: una copia nel magazzino
-    # non sostituisce i file che il progetto ha deciso di usare.
-    helper_pac = Path(__file__).with_name("verifica-pacchetti.py")
-    if not helper_pac.is_file():
-        helper_pac = tpl / ".claude/templates/tools/verifica-pacchetti.py"
-    spec_pac = importlib.util.spec_from_file_location("verifica_pacchetti", helper_pac)
-    pacchetti = importlib.util.module_from_spec(spec_pac)
-    spec_pac.loader.exec_module(pacchetti)
-    ricette = json.loads(leggi_blob(tpl, testa[pacchetti.RICETTE])) if pacchetti.RICETTE in testa else {}
-    catalogo_rel = ".claude/templates/PACKAGES.md"
-    catalogo = leggi_blob(tpl, testa[catalogo_rel]).decode("utf-8") if catalogo_rel in testa else ""
-    for nome, origine, destinazione in pacchetti.piano(prj, ricette, testa):
-        precedenti = [e for e in esiti if e["file"] == destinazione]
-        if any(e.get("template") not in (None, origine) for e in precedenti):
-            raise ValueError("destinazione del pacchetto già gestita da un'altra origine: " + destinazione)
-        if not precedenti or any(e.get("template") is None for e in precedenti):
-            esiti[:] = [e for e in esiti if e["file"] != destinazione]
-            valuta(destinazione, origine, blob.get(origine, set()))
-
-    # 6b. il ponte Codex appartiene al rapporto della passata in ogni progetto. Fino al
-    # 2026-11-30 si valutava solo dove il progetto aveva gia' AGENTS.md o .agents/skills, e
-    # Codex era una scelta del progetto; da quella data, su direttiva del proprietario, Claude
-    # Code e Codex si comportano in modo identico ovunque, quindi il ponte arriva anche dove
-    # mancava (principio di parita', PROJECT-SYSTEM.md sezione 25).
-    ponte_codex = ".claude/templates/AGENTS.md"
-    if ponte_codex in testa:
-        valuta("AGENTS.md", ponte_codex, blob.get(ponte_codex, set()))
 
     # 7. righe di innesco nel CLAUDE.md, fuori dal perimetro dei file e quindi solo su richiesta
     if a.innesco:
@@ -1027,7 +1036,7 @@ def main():
             n = f" [{e['conflitti']} conflitti]" if e.get("conflitti") else ""
             print(f"{k:9} {e['file']}{extra}{n}{nota}")
     print("\n" + "  ".join(f"{k}={v}" for k, v in conta.items()))
-    print("applicato" if a.applica else "prova a vuoto: niente scritto (usa --applica)")
+    print("applicato" if a.applica else "risoluzioni registrate; propagazione in prova a vuoto" if a.risolto else "prova a vuoto: niente scritto (usa --applica)")
     if a.json:
         a.json.write_text(json.dumps([{k: v for k, v in e.items() if not k.startswith("_")} for e in esiti],
                                      ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,0 +1,12 @@
+{
+  ".claude/templates/tools/allinea-tutti.ps1": {
+    "testa": "bfc49ca2f40f04b90cf3368e4f76873f961f153a",
+    "il": "2026-12-16",
+    "locale_sha256_lf": "fdb193158caf35015f1a6c245f8c760eb857a69542116ff072162e2d1045d2b2"
+  },
+  "AGENTS.md": {
+    "testa": "d5c6bad5ff54425db3d01034144b6817c59aedfa",
+    "il": "2026-12-16",
+    "locale_sha256_lf": "31f3141a4b0566dea9c6dcec94d21307e0ad8efc579d761026d9b7debb24e06b"
+  }
+}

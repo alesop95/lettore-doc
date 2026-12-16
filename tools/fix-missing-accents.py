@@ -511,6 +511,88 @@ def elabora(percorso, fatte, viste, letterali=None):
     return True, (b"\xef\xbb\xbf" + dati) if bom else dati
 
 
+def visibili_a_git(radice):
+    """I file che git potrebbe committare sotto `radice` e le cartelle che li contengono.
+
+    Restituisce (file, cartelle) come insiemi di percorsi normalizzati, o None se git non
+    risponde. Stessa vista di fix-dashes.py: una cartella ignorata da git non arriva mai in un
+    commit, e percorrerla ferma la chiusura per testo che non verra' pubblicato. Caso del
+    2026-12-15 in un progetto istanziato: il corpus normativo scaricato in data/, ignorato e
+    verbatim, 290.000 file con la grafia della fonte, faceva fallire questo controllo a ogni
+    chiusura con quattro milioni di sostituzioni che nessun commit avrebbe contenuto.
+    """
+    import subprocess
+    try:
+        uscita = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=radice, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if uscita.returncode != 0:
+        return None
+    file, cartelle = set(), set()
+    for p in uscita.stdout.decode("utf-8", "replace").split("\0"):
+        if not p:
+            continue
+        completo = os.path.normcase(os.path.abspath(os.path.join(radice, p)))
+        file.add(completo)
+        d = os.path.dirname(completo)
+        while d not in cartelle:
+            cartelle.add(d)
+            su = os.path.dirname(d)
+            if su == d:
+                break
+            d = su
+    return file, cartelle
+
+
+def motivo_esclusione(esclusi, rel):
+    """Il motivo dichiarato per un file, o per la cartella esclusa che lo contiene."""
+    r = rel.replace(os.sep, "/")
+    return esclusi.get(rel) or esclusi.get(r) or next(
+        (m for p, m in esclusi.items() if p.endswith("/") and r.startswith(p)), "")
+
+
+def leggi_esclusioni():
+    """Le esclusioni per singolo file, con il motivo obbligatorio.
+
+    Stesso formato e stessa regola di `tools/dashes-exclude.txt`: una riga per percorso, il
+    motivo dopo un cancelletto, e una voce senza motivo viene rifiutata invece di essere
+    applicata in silenzio. Il senso di quella severita' e' costringere a dichiarare la ragione
+    nel momento in cui si esclude, perche' un'esclusione senza motivo e' indistinguibile da una
+    dimenticanza il giorno in cui qualcuno la rilegge.
+
+    I due elenchi restano separati e non condivisi, ed e' una scelta dosata: le esclusioni dei
+    trattini sono specifiche dei trattini (una tabella di sostituzione, un documento copiato
+    verbatim) e non valgono per gli accenti. La duplicazione del LETTORE, invece, e' la terza
+    occorrenza della stessa forma in questa famiglia di strumenti, quindi e' il momento in cui
+    la regola del tre direbbe di estrarre: non e' stato fatto qui perche' toccare tutti e tre
+    gli strumenti per un'estrazione va fatto come passo dichiarato e non dentro la chiusura di
+    un'altra voce. Annotato come debito invece che nascosto.
+    """
+    percorso = os.path.join(ROOT, "tools", "accents-exclude.txt")
+    esclusi, malformate = {}, []
+    if not os.path.exists(percorso):
+        return esclusi, malformate
+    with open(percorso, "rb") as f:
+        for riga in f.read().decode("utf-8").splitlines():
+            riga = riga.strip()
+            if not riga or riga.startswith("##"):
+                continue
+            if "#" not in riga:
+                malformate.append(riga)
+                continue
+            p, motivo = riga.split("#", 1)
+            p, motivo = p.strip(), motivo.strip()
+            if not p or not motivo:
+                malformate.append(riga)
+                continue
+            # una cartella intera si dichiara con la barra finale, che normpath toglierebbe
+            chiave = os.path.normpath(p).replace(os.sep, "/") + "/" if p.endswith("/") else os.path.normpath(p)
+            esclusi[chiave] = motivo
+    return esclusi, malformate
+
+
 def autotest():
     """Prove interne, con i casi che hanno motivato ciascuna scelta."""
     casi = [
@@ -618,8 +700,28 @@ def main():
     # che gli strumenti cercano. Una corsa che li riscrivesse romperebbe le prove invece di
     # correggere un testo, ed e' lo stesso genere di ricorsione che l'auto-esclusione previene.
     FAMIGLIA = {"fix-accents.py", "fix-missing-accents.py", "fix-dashes.py",
-                "test-tipografia.py", "dashes-exclude.txt"}
+                "test-tipografia.py", "dashes-exclude.txt", "accents-exclude.txt"}
     io_stesso = os.path.abspath(__file__)
+    # Le esclusioni di fix-accents.py valgono anche qui: un testo verbatim (un codice di legge,
+    # una citazione, un dato di prova) non si corregge ne' per gli accenti scritti con
+    # l'apostrofo ne' per quelli mancanti. Fino al 2026-12-15 questo strumento non le leggeva,
+    # e un progetto con i codici di legge tracciati non poteva chiudere.
+    esclusi, malformate = leggi_esclusioni()
+    if malformate:
+        print("esclusioni senza motivo, rifiutate:", file=sys.stderr)
+        for r in malformate:
+            print("  %s" % r, file=sys.stderr)
+        raise SystemExit(1)
+
+    def escluso(percorso):
+        try:
+            rel = os.path.normpath(os.path.relpath(os.path.abspath(percorso), ROOT))
+        except ValueError:
+            return None
+        r = rel.replace(os.sep, "/")
+        if rel in esclusi or r in esclusi or any(k.endswith("/") and r.startswith(k) for k in esclusi):
+            return rel
+        return None
     file = []
     for p in args.percorsi or ["."]:
         ap_ = p if os.path.isabs(p) else os.path.join(ROOT, p)
@@ -643,7 +745,11 @@ def main():
             if os.path.abspath(ap_) != io_stesso and os.path.basename(ap_) not in FAMIGLIA:
                 file.append(ap_)
             continue
+        VISTA = visibili_a_git(ap_)
         for radice, cartelle, nomi in os.walk(ap_):
+            if VISTA is not None:
+                cartelle[:] = [c for c in cartelle
+                               if os.path.normcase(os.path.abspath(os.path.join(radice, c))) in VISTA[1]]
             cartelle[:] = [c for c in cartelle
                            if c not in (".git", "__pycache__", "node_modules",
                                         ".venv", "_notes", "build")]
@@ -659,6 +765,12 @@ def main():
             for n in sorted(nomi):
                 if os.path.splitext(n)[1].lower() in estensioni:
                     completo = os.path.join(radice, n)
+                    if VISTA is not None and os.path.normcase(os.path.abspath(completo)) not in VISTA[0]:
+                        continue
+                    rel_escluso = escluso(completo)
+                    if rel_escluso:
+                        print(f"escluso ({motivo_esclusione(esclusi, rel_escluso)}): {rel_escluso}", file=sys.stderr)
+                        continue
                     if (os.path.abspath(completo) != io_stesso
                             and n not in FAMIGLIA
                             and not (sotto_templates(completo)

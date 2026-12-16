@@ -60,3 +60,9 @@ Quando il pacchetto è istanziato, `chiudi` lo esegue fra i controlli con `--che
 ## Che cosa non fa
 
 Non dice se una fonte sia stata letta: dice se è registrata. Che una voce del registro corrisponda a una lettura vera è materia della norma sulle fonti non recuperabili e del modo in cui il registro si scrive. Non percorre i file binari né i documenti d'ufficio, e non vede un collegamento scritto senza schema, come un dominio nudo in prosa. Ciascuno di questi è un confine del perimetro, e va nominato quando si riporta l'esito.
+
+## Collaudare la configurazione del progetto
+
+Prima di classificare i riscontri, collegare anche i registri bibliografici e gli elenchi di candidati che il progetto già conserva. Indirizzo noto, metadati verificati e fonte letta restano stati distinti: aggiungere un registro non certifica il contenuto delle sue fonti.
+
+Evitare di escludere tutte le skill per togliere le copie di terzi: quelle radici possono contenere anche istruzioni autoriali nuove. Distinguere i modelli e i wrapper generati dai file del progetto. Le controprove devono usare la configurazione effettiva e una selezione coerente con Git, così il registro privato delle non fonti viene letto come configurazione senza entrare fra i documenti scanditi. Verificare una fonte sconosciuta in un documento nuovo e in una skill nuova, un valore tecnico ammesso nel suo file e lo stesso valore in un documento diverso. Il controllo ordinario conta i file tracciati; il rapporto non attribuisce copertura ai file ignorati o non tracciati.

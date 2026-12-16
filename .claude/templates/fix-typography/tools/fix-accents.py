@@ -507,6 +507,41 @@ ANCHE_SORGENTI = False
 SOLO_LETTURA = False
 
 
+def visibili_a_git(radice):
+    """I file che git potrebbe committare sotto `radice` e le cartelle che li contengono.
+
+    Restituisce (file, cartelle) come insiemi di percorsi normalizzati, o None se git non
+    risponde. Stessa vista di fix-dashes.py: una cartella ignorata da git non arriva mai in un
+    commit, e percorrerla ferma la chiusura per testo che non verra' pubblicato. Caso del
+    2026-12-15 in un progetto istanziato: il corpus normativo scaricato in data/, ignorato e
+    verbatim, 290.000 file con la grafia della fonte, faceva fallire questo controllo a ogni
+    chiusura con quattro milioni di sostituzioni che nessun commit avrebbe contenuto.
+    """
+    import subprocess
+    try:
+        uscita = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=radice, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if uscita.returncode != 0:
+        return None
+    file, cartelle = set(), set()
+    for p in uscita.stdout.decode("utf-8", "replace").split("\0"):
+        if not p:
+            continue
+        completo = os.path.normcase(os.path.abspath(os.path.join(radice, p)))
+        file.add(completo)
+        d = os.path.dirname(completo)
+        while d not in cartelle:
+            cartelle.add(d)
+            su = os.path.dirname(d)
+            if su == d:
+                break
+            d = su
+    return file, cartelle
+
+
 def raccogli(percorsi, estensioni):
     # Uno strumento che riscrive testo italiano non deve riscrivere il proprio sorgente:
     # i suoi casi di prova contengono di proposito le sequenze che cerca, e una corsa su
@@ -615,7 +650,11 @@ def raccogli(percorsi, estensioni):
             if os.path.abspath(ap) != IO_STESSO and os.path.basename(ap) not in FAMIGLIA:
                 file.append(ap)
             continue
+        VISTA = visibili_a_git(ap)
         for radice, cartelle, nomi in os.walk(ap):
+            if VISTA is not None:
+                cartelle[:] = [c for c in cartelle
+                               if os.path.normcase(os.path.abspath(os.path.join(radice, c))) in VISTA[1]]
             cartelle[:] = [c for c in cartelle
                            if c not in (".git", "__pycache__", "node_modules",
                                         ".venv", "_notes")]
@@ -631,6 +670,8 @@ def raccogli(percorsi, estensioni):
             for n in sorted(nomi):
                 if os.path.splitext(n)[1].lower() in estensioni:
                     completo = os.path.join(radice, n)
+                    if VISTA is not None and os.path.normcase(os.path.abspath(completo)) not in VISTA[0]:
+                        continue
                     if sotto_templates(completo) and not MODELLI_AMMESSI:
                         continue
                     if escluso(completo):

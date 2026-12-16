@@ -3095,6 +3095,16 @@
       "data": "2026-11-16"
     },
     {
+      "id": "pypi:markdown",
+      "pacchetto": "documento-stampa",
+      "scheda": ".claude/templates/documento-stampa/tools/documento-stampa.py",
+      "ruolo": "librerie",
+      "motivo": "Dipendenza di documento-stampa.py: converte il Markdown in HTML prima della stampa in PDF.",
+      "controllo": "versione",
+      "verificato": "3.11.4",
+      "data": "2026-12-15"
+    },
+    {
       "id": "pypi:markdown-it-py",
       "pacchetto": "md-unwrap",
       "scheda": ".claude/templates/md-unwrap/README.md",

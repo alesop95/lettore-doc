@@ -15,13 +15,13 @@ Le fonti stanno qui per ruolo, cioè per ciò che il template ne fa, e la colonn
 | Skill, agenti, comandi e plugin | 25 | 14 | 11 | 0 |
 | Server MCP | 22 | 17 | 5 | 0 |
 | Strumenti, programmi e servizi | 80 | 73 | 3 | 4 |
-| Librerie | 29 | 21 | 8 | 0 |
+| Librerie | 30 | 22 | 8 | 0 |
 | Fonti di norme e guide | 11 | 4 | 5 | 2 |
 | Cataloghi e indici | 9 | 1 | 7 | 1 |
 | Ispirazioni e crediti | 7 | 7 | 0 | 0 |
 | Candidati e alternative | 134 | 80 | 37 | 17 |
 | Fonti di scouting | 2 | 2 | 0 | 0 |
-| Totale | 319 | | | |
+| Totale | 320 | | | |
 
 ## Skill, agenti, comandi e plugin
 
@@ -198,6 +198,7 @@ Librerie che gli strumenti del template importano o fanno installare. Quando il 
 | [github:uncomtrade/comtradeapicall](https://github.com/uncomtrade/comtradeapicall) | strumento open source esterno alla teoria, citato in potenziamento.md del pacchetto stratega-impresa (filoni: mercato-vendite); licenza e stato verificati il 2026-11-23 | stratega-impresa | `.claude/templates/stratega-impresa/skills/mercato-vendite/potenziamento.md` | commit | d8b195889864, 2026-11-23 |
 | [pypi:certifi](https://pypi.org/project/certifi/) | Dipendenza facoltativa di fetch-reddit.py in community-sources: fornisce radici dei certificati aggiornate, con ripiego sulle radici di sistema. | community-sources | `.claude/templates/community-sources/tools/fetch-reddit.py` | versione | 2026.10.23, 2026-10-27 |
 | [pypi:docling](https://pypi.org/project/docling/) | Motore di conversione opzionale di doc-ingest con il flag --engine docling. | doc-ingest | `.claude/templates/doc-ingest/doc-ingest.py` | versione | 2.150.1, 2026-11-16 |
+| [pypi:markdown](https://pypi.org/project/markdown/) | Dipendenza di documento-stampa.py: converte il Markdown in HTML prima della stampa in PDF. | documento-stampa | `.claude/templates/documento-stampa/tools/documento-stampa.py` | versione | 3.11.4, 2026-12-15 |
 | [pypi:markdown-it-py](https://pypi.org/project/markdown-it-py/) | Oracolo di rendering facoltativo di md-unwrap: confronta l'HTML prima e dopo, installato con pip install markdown-it-py. | md-unwrap | `.claude/templates/md-unwrap/README.md` | versione | 4.3.0, 2026-11-16 |
 | [pypi:markitdown](https://pypi.org/project/markitdown/) | Motore predefinito di conversione in Markdown di doc-ingest, importato da doc-ingest.py | doc-ingest | `.claude/templates/doc-ingest/doc-ingest.py` | versione | 0.1.9, 2026-10-27 |
 | [pypi:pdf2image](https://pypi.org/project/pdf2image/) | Libreria opzionale di doc-ingest per convertire i PDF in immagini prima dell'OCR con pytesseract. | doc-ingest | `.claude/templates/doc-ingest/doc-ingest.py` | versione | 1.17.0, 2026-10-21 |

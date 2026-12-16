@@ -653,5 +653,10 @@
     "come": "Si installa come plugin del client (`/plugin marketplace add AgriciDaniel/claude-seo`, `/plugin install claude-seo@agricidaniel-claude-seo`, `/seo setup`) e si usa con `/seo audit <url>`, `/seo page`, `/seo cluster`, `/seo content-brief`, `/seo schema`, `/seo geo`; i rapporti restano come file nel progetto.",
     "perche": "Porta in un progetto con un sito l'audit SEO completo e la pianificazione dei contenuti secondo le guide di Google, con un piano di interventi ordinato per impatto e il modo di verificare ciascuno, senza costruire nulla nel template.",
     "quando_no": "Non serve a un'applicazione senza pagine pubbliche; aggiunge un hook su ogni lettura e scrittura di file finché è attivo; un audit completo lancia fino a 18 agenti e consuma il piano; le estensioni a pagamento e le API di Google vanno configurate a parte; per Codex la portabilità è dichiarata e non provata."
+  },
+  "pacchetto:documento-stampa": {
+    "come": "Si dichiara il tema in `_notes/.tema.txt` e si lancia `.claude/templates/documento-stampa/tools/documento-stampa.py` su un file Markdown; il PDF nasce accanto o dove dice `--uscita`. Una riga `<!-- modulo -->` ne fa un modulo con caselle e firme, un modulo per pagina.",
+    "perche": "Dà a tutti i progetti un solo modo di fare i documenti da leggere, stampare o firmare, con il design system del progetto e senza valori di marca nello strumento.",
+    "quando_no": "Non serve per le pagine di analisi del codice, che hanno `analisi-codice/tools/documento-genera.py`, né per compilare un documento Word ricevuto da altri."
   }
 }

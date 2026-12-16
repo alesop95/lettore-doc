@@ -5,6 +5,11 @@
 // Uso:
 //   node tools/render-diagrams.mjs                 # rende .claude/context/diagrams/*.mmd
 //   node tools/render-diagrams.mjs <cartella>      # rende <cartella>/*.mmd
+//   node tools/render-diagrams.mjs <cartella> --config <tema.json> --sfondo transparent
+//
+// --config passa a mermaid-cli un file di configurazione (tema, colori, carattere), --sfondo
+// il colore di fondo dell'SVG. Li usa documento-genera.py, che rende i blocchi Mermaid di un
+// documento dentro la pagina (ADR-124 di un progetto istanziato, 2026-12-15).
 //
 // Prerequisiti: Node e, su Windows, chrome-headless-shell di Playwright; in sua
 // assenza un browser Chromium-based di sistema (Edge o Chrome), con il rischio di
@@ -23,7 +28,25 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(__dirname, '..')
-const diagramsDir = resolve(process.argv[2] ?? join(repoRoot, '.claude', 'context', 'diagrams'))
+const argomenti = process.argv.slice(2)
+function opzione (nome) {
+  const i = argomenti.indexOf(nome)
+  if (i < 0) return undefined
+  const valore = argomenti[i + 1]
+  if (valore === undefined || valore.startsWith('--')) {
+    console.error(`Manca il valore di ${nome}`)
+    process.exit(1)
+  }
+  argomenti.splice(i, 2)
+  return valore
+}
+const configMermaid = opzione('--config')
+const sfondo = opzione('--sfondo')
+if (configMermaid && !existsSync(configMermaid)) {
+  console.error(`File di configurazione inesistente: ${configMermaid}`)
+  process.exit(1)
+}
+const diagramsDir = resolve(argomenti[0] ?? join(repoRoot, '.claude', 'context', 'diagrams'))
 
 // Su Windows si preferisce chrome-headless-shell di Playwright, se installato
 // (npx playwright install chromium-headless-shell). msedge.exe e chrome.exe, a ogni
@@ -106,7 +129,11 @@ let failed = 0
 for (const src of sources) {
   const input = join(diagramsDir, src)
   const output = join(diagramsDir, src.replace(/\.mmd$/, '.svg'))
-  const r = spawnSync(npx, ['-y', '@mermaid-js/mermaid-cli', '-i', q(input), '-o', q(output), '-p', q(cfgPath)], {
+  const extra = [
+    ...(configMermaid ? ['-c', q(resolve(configMermaid))] : []),
+    ...(sfondo ? ['-b', q(sfondo)] : [])
+  ]
+  const r = spawnSync(npx, ['-y', '@mermaid-js/mermaid-cli', '-i', q(input), '-o', q(output), '-p', q(cfgPath), ...extra], {
     env, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', shell: useShell
   })
   if (r.status === 0 && existsSync(output)) {

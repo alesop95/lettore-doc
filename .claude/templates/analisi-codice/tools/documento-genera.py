@@ -49,10 +49,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html as _html
 import importlib.util
+import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -65,6 +69,17 @@ PROGETTO = Path(__file__).resolve().parent.parent
 # del template; se la cartella corrente non lo dichiara vale quello accanto allo strumento.
 DICHIARAZIONE_TEMA = next((p for p in (Path.cwd() / "_notes" / ".tema.txt", PROGETTO / "_notes" / ".tema.txt")
                            if p.exists()), PROGETTO / "_notes" / ".tema.txt")
+
+
+def tema_comune():
+    """Senza _notes/.tema.txt vale la regola comune del template: stile del progetto, identità
+    git (posta aziendale o personale), predefinito della macchina. Vive in templates/tools."""
+    for cartella in (Path(__file__).resolve().parents[2] / "tools", PROGETTO / ".claude" / "templates" / "tools"):
+        if (cartella / "tema_progetto.py").exists():
+            sys.path.insert(0, str(cartella))
+            from tema_progetto import tema_del_progetto
+            return tema_del_progetto()[0]
+    return None
 
 
 def tema_dichiarato(dichiarazione=DICHIARAZIONE_TEMA):
@@ -113,6 +128,170 @@ def inline(s):
     return s
 
 
+# Diagrammi Mermaid, dal 15/12/2026 (ADR-124 di un progetto istanziato). Un blocco ```mermaid del
+# contenuto diventa nella pagina una figura con il disegno, un SVG dentro un'immagine, e nascosta
+# accanto la sua fonte. L'SVG sta in un'immagine e non nel corpo della pagina perche' il foglio
+# della pagina lo raggiungeva: la prima prova dal vivo ha mostrato i nodi in maiuscolo spaziato e
+# tagliati, perche' Mermaid usa la classe `label` che il foglio del documento usa per gli occhielli,
+# e le note di una sequenza uscite dal riquadro, perche' ereditavano il corpo del testo. Dentro
+# un'immagine il disegno e' isolato: niente foglio, niente id in comune fra due diagrammi.
+# il disegno serve a chi legge, la fonte all'estrattore, che la rimette nel contenuto e fa chiudere
+# il giro. Il giro pero' non dice niente del disegno, che potrebbe essere vuoto o mostrare altro:
+# per questo giro() confronta anche ogni etichetta della fonte con il testo dell'SVG, e
+# un'etichetta che manca dal disegno fa fallire il giro. Prima di questa modifica il blocco
+# diventava una fila di paragrafi e il giro non chiudeva (L-124 dello stesso progetto).
+
+def configurazione_diagrammi():
+    """Il tema dei diagrammi, dalla chiave `tema_diagrammi` di analisi-codice.json nella cartella
+    da cui si lancia. None se non e' dichiarato: allora vale il tema di Mermaid, senza colori propri."""
+    conf = Path.cwd() / "analisi-codice.json"
+    if conf.is_file():
+        dichiarato = json.loads(conf.read_text(encoding="utf-8")).get("tema_diagrammi")
+        if dichiarato:
+            percorso = Path.cwd() / dichiarato
+            if not percorso.is_file():
+                raise RuntimeError("tema dei diagrammi dichiarato ma assente: %s" % percorso)
+            return percorso
+    return None
+
+
+def renderer():
+    """render-diagrams.mjs: nel progetto da cui si lancia, accanto allo strumento o nel template."""
+    for cand in (Path.cwd() / "tools" / "render-diagrams.mjs", PROGETTO / "tools" / "render-diagrams.mjs",
+                 Path(__file__).resolve().parents[2] / "tools" / "render-diagrams.mjs",
+                 PROGETTO / ".claude" / "templates" / "tools" / "render-diagrams.mjs"):
+        if cand.is_file():
+            return cand
+    raise RuntimeError("render-diagrams.mjs non trovato: un diagramma non si rende senza")
+
+
+def rendi_mermaid(sorgente):
+    """Dalla fonte Mermaid all'SVG, con render-diagrams.mjs e chrome-headless-shell. Il risultato
+    si tiene in una cache temporanea per fonte e tema, perche' ogni resa avvia un browser e il
+    controllo del giro e la pagina rendono lo stesso diagramma due volte."""
+    tema = configurazione_diagrammi()
+    testo_tema = tema.read_text(encoding="utf-8") if tema else ""
+    chiave = hashlib.sha256((sorgente + "\0" + testo_tema).encode("utf-8")).hexdigest()[:24]
+    cache = Path(tempfile.gettempdir()) / "documento-genera-mermaid" / ("%s.svg" % chiave)
+    if cache.is_file():
+        return cache.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as cartella:
+        (Path(cartella) / "diagramma.mmd").write_text(sorgente, encoding="utf-8")
+        comando = ["node", str(renderer()), cartella, "--sfondo", "transparent"]
+        if tema:
+            comando += ["--config", str(tema)]
+        r = subprocess.run(comando, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        uscita = Path(cartella) / "diagramma.svg"
+        if r.returncode or not uscita.is_file():
+            raise RuntimeError("diagramma non reso: %s" % (r.stdout + r.stderr).strip()[-300:])
+        svg = uscita.read_text(encoding="utf-8")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(svg, encoding="utf-8")
+    return svg
+
+
+def svg_per_immagine(svg):
+    """L'SVG pronto per stare in un'immagine, con larghezza e altezza in pixel dal viewBox. Mermaid
+    scrive width="100%": in un'immagine una larghezza in percentuale non da' una misura propria, e
+    il browser ripiega su 300 pixel."""
+    svg = re.sub(r"^\s*<\?xml[^>]*\?>\s*", "", svg).strip()
+    apertura = re.match(r"<svg\b[^>]*>", svg)
+    scatola = re.search(r'viewBox="[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)"', apertura.group(0)) if apertura else None
+    if not scatola:
+        raise RuntimeError("il disegno non ha un viewBox: non so quanto e' grande")
+    larghezza, altezza = (str(round(float(x))) for x in scatola.groups())
+    tag = re.sub(r'\s(?:width|height)="[^"]*"', "", apertura.group(0))
+    tag = re.sub(r'\sstyle="[^"]*"', "", tag)
+    tag = tag[:-1] + ' width="%s" height="%s">' % (larghezza, altezza)
+    return tag + svg[apertura.end():], larghezza, altezza
+
+
+def figura(sorgente, svg):
+    """La figura nella pagina: il disegno come immagine, con il testo alternativo fatto delle
+    etichette, e la fonte nascosta che l'estrattore rimette nel contenuto."""
+    svg, larghezza, altezza = svg_per_immagine(svg)
+    alt = "Diagramma: " + "; ".join(etichette_mermaid(sorgente))
+    dati = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return ('<figure class="diagramma"><img alt="%s" width="%s" height="%s" src="data:image/svg+xml;base64,%s">'
+            '<pre class="mermaid-fonte" hidden>%s</pre></figure>'
+            % (_html.escape(alt, quote=True), larghezza, altezza, dati, _html.escape(sorgente, quote=False)))
+
+
+# Le forme dei nodi di un flowchart, con l'apertura piu' lunga prima, cosi' che [[ non si legga come [.
+FORME = [("[[", "]]"), ("[(", ")]"), ("([", "])"), ("((", "))"), ("{{", "}}"), ("[/", "/]"),
+         ("[\\", "\\]"), ("[/", "\\]"), ("[\\", "/]"), ("[", "]"), ("(", ")"), ("{", "}"), (">", "]")]
+NODO = re.compile(r"(?<![\w-])\w+\s*(?:%s)" % "|".join(
+    re.escape(a) + r"(.+?)" + re.escape(c) for a, c in FORME))
+SEQUENZA_BLOCCHI = re.compile(r"^(?:alt|else|opt|loop|par|and|critical|option|break)\s+(.+)$")
+SEQUENZA_MESSAGGIO = re.compile(r"^[^:]+?(?:-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?[^:]*:\s*(.+)$")
+SEQUENZA_NOTA = re.compile(r"^note\s+(?:left of|right of|over)\s+[^:]+:\s*(.+)$", re.I)
+SEQUENZA_PARTECIPANTE = re.compile(r"^(?:participant|actor)\s+(\S+)(?:\s+as\s+(.+))?$")
+FLUSSO_SALTA = ("style ", "classDef ", "class ", "linkStyle ", "click ", "direction ", "end")
+
+
+def _pulita(etichetta):
+    e = etichetta.strip()
+    if len(e) >= 2 and e[0] == e[-1] == '"':
+        e = e[1:-1]
+    return re.sub(r"\*\*|`", "", e).strip()
+
+
+def etichette_mermaid(sorgente):
+    """Le etichette che un diagramma deve mostrare, lette dalla fonte. Copre flowchart e
+    sequenceDiagram; per gli altri tipi legge le sole forme dei nodi."""
+    righe = [r.strip() for r in sorgente.splitlines()]
+    righe = [r for r in righe if r and not r.startswith("%%")]
+    if not righe:
+        return []
+    tipo, corpo, fuori = righe[0].split()[0], righe[1:], []
+    for r in corpo:
+        if tipo == "sequenceDiagram":
+            m = SEQUENZA_PARTECIPANTE.match(r)
+            if m:
+                fuori.append(m.group(2) or m.group(1))
+                continue
+            for schema in (SEQUENZA_NOTA, SEQUENZA_BLOCCHI, SEQUENZA_MESSAGGIO):
+                m = schema.match(r)
+                if m:
+                    fuori.append(m.group(1))
+                    break
+            continue
+        if r.startswith(FLUSSO_SALTA):
+            continue
+        titolo = re.match(r"^subgraph\s+\w+\s*\[(.+)\]$", r) or re.match(r"^subgraph\s+(.+)$", r)
+        if titolo:
+            fuori.append(titolo.group(1))
+            continue
+        for m in NODO.finditer(r):
+            fuori.append(next(g for g in m.groups() if g is not None))
+        fuori += re.findall(r"\|([^|]+)\|", r)
+    return [e for e in (_pulita(x) for x in fuori) if e]
+
+
+def _compatto(s):
+    s = re.sub(r"<br\s*/?>", "", s, flags=re.I)
+    s = _html.unescape(re.sub(r"(?s)<[^>]+>", "", s))
+    return re.sub(r"\s+", "", s)
+
+
+def etichette_mancanti(diagrammi):
+    """Per ogni diagramma, le etichette della fonte che il testo del disegno non contiene. Il
+    confronto toglie gli spazi, perche' Mermaid va a capo dentro i nodi lunghi, e ignora fogli
+    di stile, titoli e descrizioni dell'SVG, che non si vedono."""
+    problemi = []
+    for n, (sorgente, svg) in enumerate(diagrammi, 1):
+        etichette = etichette_mermaid(sorgente)
+        if not etichette:
+            problemi.append("diagramma %d: nessuna etichetta riconosciuta nella fonte, quindi niente "
+                            "da confrontare con il disegno" % n)
+            continue
+        disegno = _compatto(re.sub(r"(?s)<(style|title|desc)\b.*?</\1>", "", svg))
+        for e in etichette:
+            if _compatto(e) not in disegno:
+                problemi.append("diagramma %d: l'etichetta «%s» non compare nel disegno" % (n, e))
+    return problemi
+
+
 def blocchi(righe):
     """Il corpo come elenco di blocchi, nell'ordine in cui compaiono."""
     fuori = []
@@ -122,6 +301,21 @@ def blocchi(righe):
         nudo = riga.strip()
         if not nudo:
             i += 1
+            continue
+
+        if nudo.startswith("```"):
+            linguaggio = nudo[3:].strip() or "senza linguaggio"
+            dentro, i = [], i + 1
+            while i < len(righe) and righe[i].strip() != "```":
+                dentro.append(righe[i])
+                i += 1
+            if i >= len(righe):
+                raise ValueError("blocco recintato «%s» aperto e mai chiuso" % linguaggio)
+            i += 1
+            if linguaggio != "mermaid":
+                raise ValueError("blocco recintato «%s» non supportato: la pagina rende solo i "
+                                 "diagrammi ```mermaid" % linguaggio)
+            fuori.append({"tipo": "diagramma", "sorgente": "\n".join(dentro)})
             continue
 
         titolo = re.match(r"^(#{1,3})\s+(.*?)(?:\s*\{occhiello=\"(.*?)\"\})?$", nudo)
@@ -435,9 +629,13 @@ main.parentNode.insertBefore(bar,main)});
 </script>"""
 
 
-def genera(contenuto, tema=None, incorpora=False, con_caratteri=False):
-    """Dal contenuto alla pagina. Deterministico: stesso ingresso, stessa uscita."""
+def genera(contenuto, tema=None, incorpora=False, con_caratteri=False, rendi=None, diagrammi=None):
+    """Dal contenuto alla pagina. Deterministico: stesso ingresso, stessa uscita.
+
+    `rendi` trasforma la fonte di un diagramma in SVG, per difetto con render-diagrams.mjs;
+    `diagrammi`, se e' un elenco, riceve le coppie (fonte, SVG) per il controllo delle etichette."""
     campi, righe = frontmatter(contenuto)
+    disegnati = diagrammi if diagrammi is not None else []
     forme = forme_del_tema(tema)
 
     testa = ["<!doctype html>", '<html lang="it">', "<head>", '<meta charset="utf-8">',
@@ -510,6 +708,10 @@ def genera(contenuto, tema=None, incorpora=False, con_caratteri=False):
             corpo.append('<div class="riquadro">%s</div>' % "".join(dentro))
         elif blocco["tipo"] == "schede":
             corpo.append(tabella_html(blocco["schede"]))
+        elif blocco["tipo"] == "diagramma":
+            svg = (rendi or rendi_mermaid)(blocco["sorgente"])
+            disegnati.append((blocco["sorgente"], svg))
+            corpo.append(figura(blocco["sorgente"], svg))
         else:
             corpo.append("<p>%s</p>" % inline(blocco["testo"]))
 
@@ -528,11 +730,15 @@ def estrattore():
     return modulo
 
 
-def giro(contenuto, tema=None):
-    """Il giro chiuso: contenuto, pagina, contenuto. Torna (chiude, riestratto)."""
-    pagina = genera(contenuto, tema=tema)
+def giro(contenuto, tema=None, rendi=None):
+    """Il giro chiuso: contenuto, pagina, contenuto. Torna (chiude, riestratto, problemi del disegno).
+
+    Con dei diagrammi il giro chiude solo se anche ogni etichetta della fonte compare nel disegno."""
+    diagrammi = []
+    pagina = genera(contenuto, tema=tema, rendi=rendi, diagrammi=diagrammi)
     riestratto, _ = estrattore().converti(pagina)
-    return riestratto.strip() == contenuto.strip(), riestratto
+    disegno = etichette_mancanti(diagrammi)
+    return riestratto.strip() == contenuto.strip() and not disegno, riestratto, disegno
 
 
 PROVA = """---
@@ -601,7 +807,7 @@ def autotest():
     prova("all'apertura le sezioni sono chiuse, senza animazione",
           "imposta(t,false)})" in PIEGHE)
 
-    chiude, riestratto = giro(PROVA)
+    chiude, riestratto, _ = giro(PROVA)
     prova("IL GIRO CHIUDE: contenuto, pagina, contenuto", chiude)
     if not chiude:
         for a, b in zip(PROVA.strip().splitlines(), riestratto.strip().splitlines()):
@@ -630,6 +836,61 @@ def autotest():
               incorporata.index("--x-ink:#123456") < incorporata.index("--ds-ink:var(--x-ink)"))
     prova("il foglio documento non nomina i token di nessun design system",
           not re.search(r"--(?!ds-)[a-z]{2}-[a-z]", re.sub(r"--(ink|viola|filo|incavo|campo|spento|errore|ok|gutter|titoli|pin|sans|serif|filetto)\b", "", foglio_documento())))
+
+    # Diagrammi Mermaid: un renderer finto, perche' l'autotest gira a ogni chiusura e non deve
+    # dipendere da node, dal browser e dalla rete. La resa vera si prova con --giro su un contenuto.
+    def finto(sorgente):
+        return ('<?xml version="1.0"?><svg id="my-svg" width="100%" style="max-width: 200px;" '
+                'viewBox="-8 -8 200.4 99.6"><style>#my-svg .label{}</style><g><text>Inizio</text>'
+                '<text>Fine &amp; dopo</text><text>sì</text></g></svg>')
+    con_diagramma = PROVA + "\n```mermaid\nflowchart TD\n  A[Inizio] -->|sì| B[Fine & dopo]\n```\n"
+    disegnati = []
+    pagina_d = genera(con_diagramma, rendi=finto, diagrammi=disegnati)
+    immagine = re.search(r'<figure class="diagramma"><img alt="([^"]*)" width="(\d+)" height="(\d+)" '
+                         r'src="data:image/svg\+xml;base64,([^"]+)">', pagina_d)
+    prova("il blocco mermaid diventa una figura con il disegno come immagine", immagine is not None)
+    disegno = base64.b64decode(immagine.group(4)).decode("utf-8") if immagine else ""
+    prova("il disegno non sta nel corpo della pagina, dove il foglio lo raggiungerebbe",
+          "<svg" not in pagina_d.split("<main>")[1])
+    prova("la misura dell'immagine viene dal viewBox, non dalla percentuale di Mermaid",
+          immagine is not None and immagine.group(2, 3) == ("200", "100")
+          and 'width="200" height="100"' in disegno and "100%" not in disegno and "max-width" not in disegno)
+    prova("la dichiarazione XML non entra nel disegno", disegno.startswith("<svg"))
+    prova("il testo alternativo elenca le etichette",
+          immagine is not None and immagine.group(1) == "Diagramma: Inizio; Fine &amp; dopo; sì")
+    prova("la fonte resta nascosta accanto al disegno",
+          '<pre class="mermaid-fonte" hidden>flowchart TD\n  A[Inizio] --&gt;|sì| B[Fine &amp; dopo]</pre>'
+          in pagina_d)
+    chiude_d, riestratto_d, disegno_d = giro(con_diagramma, rendi=finto)
+    prova("IL GIRO CHIUDE anche con un diagramma", chiude_d)
+    if not chiude_d:
+        print("    disegno: %s" % disegno_d)
+        print("    riestratto: %r" % riestratto_d[-200:])
+    def senza_fine(s):
+        return finto(s).replace("Fine &amp; dopo", "Altro")
+    chiude_m, _, disegno_m = giro(con_diagramma, rendi=senza_fine)
+    prova("un'etichetta assente dal disegno fa fallire il giro",
+          not chiude_m and any("Fine & dopo" in p for p in disegno_m))
+    prova("un diagramma senza etichette riconosciute non passa in silenzio",
+          etichette_mancanti([("flowchart TD\n  A --> B", "<svg></svg>")]) != [])
+    prova("due diagrammi diventano due figure",
+          genera(con_diagramma + "\n```mermaid\nflowchart LR\n  C[Inizio]\n```\n", rendi=finto)
+          .count('<figure class="diagramma">') == 2)
+    prova("le etichette di una sequenza: partecipanti, messaggi, note e blocchi",
+          etichette_mermaid("sequenceDiagram\n  participant U as Utente\n  participant S\n"
+                            "  U->>S: chiede la pagina\n  Note over S: legge le regole\n"
+                            "  alt permesso negato\n  S-->>U: errore\n  end")
+          == ["Utente", "S", "chiede la pagina", "legge le regole", "permesso negato", "errore"])
+    prova("le forme dei nodi, la doppia parentesi prima della singola, e le etichette degli archi",
+          etichette_mermaid('flowchart TD\n  A[["Sub"]] --> B((Cerchio))\n  B -->|no| C{Scelta}\n'
+                            '  style A fill:#fff\n  subgraph S [Gruppo]\n  end')
+          == ["Sub", "Cerchio", "Scelta", "no", "Gruppo"])
+    for recinto in ("```python\nx = 1\n```\n", "```mermaid\nflowchart TD\n"):
+        try:
+            genera("# T\n\n" + recinto, rendi=finto)
+            prova("un blocco recintato non supportato o non chiuso si rifiuta: %r" % recinto[:12], False)
+        except ValueError:
+            prova("un blocco recintato non supportato o non chiuso si rifiuta", True)
 
     print(f"documento-genera: {prove} prove, {fallite} fallite.")
     return 1 if fallite else 0
@@ -661,16 +922,25 @@ def main(argv=None):
         print("documento-genera: contenuto illeggibile: %s" % errore)
         return 2
 
-    tema = Path(argomenti.tema) if argomenti.tema else tema_dichiarato()
+    tema = Path(argomenti.tema) if argomenti.tema else (tema_dichiarato() or tema_comune())
     if tema and not Path(tema).is_dir():
         print("documento-genera: tema dichiarato ma non raggiungibile: %s" % tema)
         return 2
 
     if argomenti.giro:
-        chiude, riestratto = giro(contenuto, tema=tema)
+        try:
+            chiude, riestratto, disegno = giro(contenuto, tema=tema)
+        except (RuntimeError, ValueError) as errore:
+            print("documento-genera: %s" % errore)
+            return 2
         if chiude:
             print("documento-genera: il giro chiude, il contenuto torna identico.")
             return 0
+        if disegno:
+            print("documento-genera: il giro NON chiude, il disegno non mostra la fonte:")
+            for problema in disegno:
+                print("  " + problema)
+            return 1
         print("documento-genera: il giro NON chiude. Prima differenza:")
         atteso = contenuto.strip().splitlines()
         ottenuto = riestratto.strip().splitlines()
@@ -684,8 +954,12 @@ def main(argv=None):
                 break
         return 1
 
-    pagina = genera(contenuto, tema=tema, incorpora=argomenti.incorpora,
-                    con_caratteri=argomenti.con_caratteri)
+    try:
+        pagina = genera(contenuto, tema=tema, incorpora=argomenti.incorpora,
+                        con_caratteri=argomenti.con_caratteri)
+    except (RuntimeError, ValueError) as errore:
+        print("documento-genera: %s" % errore)
+        return 2
     destinazione = Path(argomenti.uscita) if argomenti.uscita else sorgente.with_suffix(".html")
     destinazione.parent.mkdir(parents=True, exist_ok=True)
     destinazione.write_text(pagina, encoding="utf-8")

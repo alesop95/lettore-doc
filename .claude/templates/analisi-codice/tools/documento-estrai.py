@@ -133,13 +133,20 @@ def sezione(frammento, prima):
     frammento = re.sub(r"(?s)<svg.*?</svg>", "", frammento)
 
     for pezzo in re.finditer(
-            r'(?s)<(h1|h2|h3)(?=[\s>])[^>]*>(.*?)</\1>'
+            r'(?s)<figure(?=[\s>])[^>]*class="diagramma"[^>]*>(.*?)</figure>'
+            r'|<(h1|h2|h3)(?=[\s>])[^>]*>(.*?)</\2>'
             r'|<p(?=[\s>])[^>]*class="(?:standfirst|sommario)"[^>]*>(.*?)</p>'
             r'|<div(?=[\s>])[^>]*class="riquadro"[^>]*>(.*?)</div>'
             r'|<table(?=[\s>])[^>]*>(.*?)</table>'
             r'|<p(?=[\s>])(?![^>]*class="(?:standfirst|sommario)")[^>]*>(.*?)</p>', frammento):
-        tag, titolo, sommario, box, tab, par = pezzo.groups()
-        if titolo is not None:
+        figura, tag, titolo, sommario, box, tab, par = pezzo.groups()
+        if figura is not None:
+            # Un diagramma: l'SVG e' gia' stato tolto sopra, resta la sua fonte Mermaid, che il
+            # generatore conserva nascosta accanto al disegno proprio perche' il giro possa chiudere.
+            fonte = re.search(r'(?s)<pre[^>]*class="mermaid-fonte"[^>]*>(.*?)</pre>', figura)
+            if fonte:
+                fuori += ["```mermaid"] + _html.unescape(fonte.group(1)).split("\n") + ["```", ""]
+        elif titolo is not None:
             livello = "#" if (tag == "h1" or prima) and tag != "h3" else "##"
             if tag == "h3":
                 livello = "###"
@@ -162,6 +169,12 @@ def sezione(frammento, prima):
     return fuori
 
 
+def corpo_da(pagina):
+    """Dove comincia il corpo: alla fine della testa, o in sua assenza all'ultimo foglio di stile."""
+    fine_testa = pagina.find("</head>")
+    return fine_testa if fine_testa >= 0 else pagina.rfind("</style>")
+
+
 def converti(pagina):
     """Dalla pagina intera al Markdown. Torna (testo, numero di sezioni trovate)."""
     # Il corpo comincia dopo la testa. Si taglia all'ultimo </style> perche' un foglio di
@@ -169,7 +182,11 @@ def converti(pagina):
     # si collega invece di incorporarlo non ha nessuno </style>: senza il ripiego su </head>
     # il taglio andrebbe a -1 e il corpo si ridurrebbe all'ultimo carattere della pagina.
     # Difetto trovato il 09/11/2026 dal giro chiuso di documento-genera.py, alla sua prima corsa.
-    taglio = max(pagina.rfind("</style>"), pagina.rfind("</head>"))
+    #
+    # Dal 15/12/2026 il taglio sta a </head> quando c'e', e all'ultimo </style> solo in sua assenza:
+    # un diagramma Mermaid reso in SVG dentro la pagina porta un <style> proprio, e l'ultimo
+    # </style> cadeva dentro l'ultimo diagramma, tagliando via tutto il testo che lo precedeva.
+    taglio = corpo_da(pagina)
     corpo = pagina[taglio:] if taglio >= 0 else pagina
     titolo = re.search(r"(?s)<title>(.*?)</title>", pagina)
     revisione = re.search(r'(?s)<div class="nav">(.*?)</div>', corpo)
@@ -236,8 +253,33 @@ PROVA = """<html><head><title>Documento di prova</title><style>x</style></head><
 </section></main></body></html>"""
 
 
+PROVA_DIAGRAMMA = """<html><head><title>Diagramma</title><style>x</style></head><body>
+<main><section>
+<h2>Prima del diagramma</h2>
+<p>Paragrafo che precede il disegno.</p>
+<figure class="diagramma"><svg id="diagramma-1"><style>#diagramma-1 .label{fill:red}</style><g><foreignObject><div><p>Nodo A</p></div></foreignObject></g></svg><pre class="mermaid-fonte" hidden>flowchart TD
+  A[Nodo A] --&gt; B[Nodo &amp; B]</pre></figure>
+<p>Paragrafo dopo il disegno.</p>
+</section></main></body></html>"""
+
+
 def autotest():
     """Verifica che ogni costrutto sopravviva alla conversione, perche' una perdita e' silenziosa."""
+    md_d, _ = converti(PROVA_DIAGRAMMA)
+    attese_d = [
+        ("testo prima di un diagramma con un <style> proprio", "Paragrafo che precede il disegno."),
+        ("fonte del diagramma come blocco recintato",
+         "```mermaid\nflowchart TD\n  A[Nodo A] --> B[Nodo & B]\n```"),
+        ("testo dopo il diagramma", "Paragrafo dopo il disegno."),
+    ]
+    persi_d = [nome for nome, atteso in attese_d if atteso not in md_d]
+    if "Nodo A\n" in md_d.replace("A[Nodo A]", ""):
+        persi_d.append("il testo dell'SVG non deve diventare un paragrafo")
+    if persi_d:
+        print("autotest fallito sul diagramma: " + "; ".join(persi_d))
+        print("--- prodotto ---")
+        print(md_d)
+        return 1
     md, n = converti(PROVA)
     attese = [
         ("titolo del documento", "titolo: Documento di prova"),
@@ -270,7 +312,8 @@ def autotest():
     if "<" in md or "&nbsp;" in md:
         print("autotest fallito: marcatura residua nel Markdown prodotto")
         return 1
-    print("autotest: %d costrutti su %d sopravvivono alla conversione" % (len(attese), len(attese)))
+    print("autotest: %d costrutti su %d sopravvivono alla conversione"
+          % (len(attese) + len(attese_d), len(attese) + len(attese_d)))
     return 0
 
 
@@ -290,7 +333,7 @@ def copertura(pagina):
     decorativo puo' legittimamente non essere convertito, e per questo le classi si elencano
     invece di far fallire il controllo, perche' solo una persona sa se una classe sia contenuto.
     """
-    corpo_inizio = max(pagina.rfind("</style>"), pagina.rfind("</head>"))
+    corpo_inizio = corpo_da(pagina)
     corpo = pagina[corpo_inizio:] if corpo_inizio >= 0 else pagina
     sezioni = re.findall(r"(?s)<section[^>]*>(.*?)</section>", corpo)
 
@@ -301,9 +344,10 @@ def copertura(pagina):
         raccolti += len([r for r in sezione(frammento, prima=False) if r.strip()])
 
     note = {"eyebrow", "occhiello", "standfirst", "sommario", "riquadro", "vuoto", "cod",
-            "nav", "utility", "testata", "label", "muta", "marchio", "pin"}
+            "nav", "utility", "testata", "label", "muta", "marchio", "pin", "diagramma", "mermaid-fonte"}
     viste = set()
-    for valore in re.findall(r'class="([^"]+)"', corpo):
+    # Le classi interne di un diagramma reso in SVG sono del disegno, non del contenuto.
+    for valore in re.findall(r'class="([^"]+)"', re.sub(r"(?s)<svg.*?</svg>", "", corpo)):
         viste.update(valore.split())
     ignote = sorted(v for v in viste - note if not v.startswith("riga-"))
 

@@ -791,6 +791,182 @@
     "dove": ".claude/templates/anonymization/BONIFICA-STORIA.md, sezione Quando si fa e quando non si fa: gia nel template, con il criterio del luogo e il costo asimmetrico"
   },
   {
+    "progetto": "941bd9d8c31a",
+    "id": "L-001",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Identità, lettura e uso",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-002",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Input integri prima delle mappe",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-003",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Guardia prima del processo esterno",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-004",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Provenienza e conservazione delle consegne",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-005",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Guardia prima del processo esterno e controlli-progetto nella chiusura condivisa",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-006",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Provenienza e conservazione delle consegne",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-007",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Confini del confronto e ricevute del client",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-008",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Identità, lettura e uso: riscontro al punto di consegna",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-009",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Ripresa dello spoglio e controllo numerico",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-010",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Ripresa dello spoglio e controllo numerico",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-011",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Riferimenti comuni e date del controllo",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-012",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Dopo una riscrittura",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-013",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Riferimenti comuni e date del controllo",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-014",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Confini del confronto e ricevute del client",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-015",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/tools/chiudi-sessione.ps1 e chiudi-sessione.sh: preflight del perimetro prima di SoloControlli; verifica-milestone.py e tests/test_session_alignment.py",
+    "parita": "strumenti-condivisi"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-016",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/tools/presidio-segreti.py: eccezioni per impronta; .claude/templates/anonymization/README.md: dati fittizi revisionati senza esclusione del file",
+    "parita": "strumenti-condivisi"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-017",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Identità, lettura e uso",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-018",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/anonymization/tools/Test-Anonymization.py, test_eccezioni.py e README; check-copie-modelli.py: eccezione sul percorso della sola regola istanziabile",
+    "parita": "anonymization-eccezioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-019",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/fix-typography/tools/test-tipografia.py e tools/test-tipografia.py nel template: modello e istanza interna aggiornati, temporanei isolati e fixture Git reale",
+    "parita": "tipografia-temporanei"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-020",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/tools/allinea-dal-template.py e tests/test_package_instances.py: risoluzioni dopo la mappa completa e ricevuta CLI corretta",
+    "parita": "risoluzioni-pacchetti"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-021",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/skills/prove-che-misurano/FONTI-E-ARTEFATTI.md: Configurazione e selezione effettivamente consumate",
+    "parita": "istruzioni"
+  },
+  {
+    "progetto": "941bd9d8c31a",
+    "id": "L-022",
+    "commit": "",
+    "data": "2026-12-14",
+    "dove": ".claude/templates/learning-agent/README.md e LEARNER_PROFILE.md: configurazione distinta da avvio del corso, mantenendo l obiettivo attivo",
+    "parita": "skill"
+  },
+  {
     "progetto": "9546cca6109b",
     "id": "L-001",
     "commit": "",
@@ -1269,6 +1445,30 @@
     "data": "2026-12-09",
     "dove": ".claude/templates/tools/stato-template.py: marcatore ref-assente nella riga RIMOSSO, conflitti come elenco; prova in tests/test_session_alignment.py",
     "parita": "nessuna: il generatore è comune ai due client"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-124",
+    "commit": "bfb5ca6",
+    "data": "2026-12-15",
+    "dove": ".claude/templates/analisi-codice/tools/documento-genera.py",
+    "parita": "nessuna: strumenti a riga di comando del pacchetto analisi-codice, identici nei due client; la skill arriva a Codex con codex-parita"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-129",
+    "commit": "bfb5ca6",
+    "data": "2026-12-15",
+    "dove": ".claude/templates/analisi-codice/tools/documento-genera.py",
+    "parita": "nessuna: strumenti a riga di comando del pacchetto analisi-codice, identici nei due client; la skill arriva a Codex con codex-parita"
+  },
+  {
+    "progetto": "9546cca6109b",
+    "id": "L-130",
+    "commit": "bfb5ca6",
+    "data": "2026-12-15",
+    "dove": ".claude/templates/analisi-codice/tools/sorgenti.py",
+    "parita": "nessuna: strumenti a riga di comando del pacchetto analisi-codice, identici nei due client; la skill arriva a Codex con codex-parita"
   },
   {
     "progetto": "9781581909d7",

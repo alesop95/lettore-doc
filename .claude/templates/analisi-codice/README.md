@@ -19,7 +19,7 @@ Le pagine hanno un taglio oggettivo, perché si condividono con chi mantiene il 
 ```
 tools/sorgenti.py          scarica i repository del sistema in sorgenti/, dal file di composizione e dall'elenco della configurazione
 tools/dove-usato.py        ogni occorrenza di un termine: tipo, livello, contesto, effetto, link a riga, commit introduttivo
-tools/ricerca.py           nuova, mappa, controlla, genera: il ciclo di una ricerca, l'indice e i collegamenti sul Desktop
+tools/ricerca.py           nuova, mappa, controlla, genera, deriva, autotest: il ciclo di una ricerca, l'indice, il Desktop
 tools/documento-genera.py  dal Markdown alla pagina HTML con il design system dichiarato, sezioni comprimibili
 tools/documento-estrai.py  il percorso inverso, usato dalla prova del giro chiuso fra testo e pagina
 assets/documento.css       foglio dei documenti, letto dal generatore insieme ai token del design system
@@ -31,7 +31,7 @@ Si lanciano dalla radice del progetto, per percorso: `python .claude/templates/a
 
 Il progetto dichiara il sistema in `analisi-codice.json` nella radice, dal modello `analisi-codice.esempio.json`. Il blocco `sorgenti` dice da dove si ricava l'elenco dei repository: `composizione` è il file, di solito un Dockerfile, da cui si leggono le righe `git clone -b <ramo> <url>`, e `repository` aggiunge sorgenti che quel file non nomina, come il core del framework. `famiglie` assegna una famiglia per proprietario GitHub, `facoltative` elenca le famiglie grandi che si scaricano solo con `--con`, e `storia_completa` i repository di cui serve il blame, che si clonano interi mentre gli altri si clonano a profondità uno. Le chiavi `sistema`, `descrizione` e `organizzazione` finiscono nelle intestazioni delle pagine, e `cartella_desktop`, se c'è, crea sul Desktop una cartella con un collegamento per pagina.
 
-`sorgenti/` contiene il codice di altri e va ignorato da git. GitHub si raggiunge con `gh`, che fa anche da gestore delle credenziali di git: i repository privati si scaricano con l'account attivo, e quelli non accessibili si registrano come tali nel manifesto. Ogni conclusione del tipo "compare solo in" vale quindi sui sorgenti accessibili, e va scritta così.
+`sorgenti/` contiene il codice di altri e va ignorato da git. GitHub si raggiunge con `gh`, che fa anche da gestore delle credenziali di git: i repository privati si scaricano con l'account attivo, e quelli non accessibili si registrano come tali nel manifesto. Ogni conclusione del tipo "compare solo in" vale quindi sui sorgenti accessibili, e va scritta così. Dal 2026-12-15 un aggiornamento fallito su un clone che esiste non lo dichiara inaccessibile: la voce conserva il commit del clone, porta `aggiornato: false` e l'errore. E `ricerca.py controlla` segnala come problema i link a un sorgente non accessibile, che prima saltava in silenzio, lasciando verde un controllo che non aveva verificato niente (L-130 di un progetto istanziato). Quando l'account attivo di `gh` non vede il repository e il commit da analizzare è anche nel repository locale, il clone si aggiorna da lì, con `git -C sorgenti/<nome> fetch <repository locale> refs/remotes/origin/<ramo>` e il checkout di `FETCH_HEAD`: il commit è lo stesso di GitHub, quindi i link restano validi.
 
 ## Una ricerca, una pagina
 
@@ -43,8 +43,26 @@ L'impatto operativo è la prima cosa che la pagina mostra. L'analisi ha in testa
 
 Le pagine si generano con il design system che il progetto dichiara in `_notes/.tema.txt`, con caratteri e stile incorporati, quindi si aprono e si inviano come file singoli. Senza dichiarazione il generatore lo dice nella pagina invece di inventare uno stile. La prosa occupa tutta la larghezza del contenitore, e ogni titolo `##` e `###` è comprimibile con il più/meno a destra, come il componente Accordion del design system di lavoro: la pagina si apre con le sezioni chiuse e compattate, cioè con poco spazio fra l'una e l'altra e titoli ridotti, così che l'indice dell'analisi stia in una schermata; ha i comandi Espandi tutto e Comprimi tutto in cima ed esce intera in stampa. Un sottolivello si scrive quindi come `###`, non come paragrafo che comincia con il suo nome.
 
+## I diagrammi
+
+Dal 2026-12-15 un blocco recintato `mermaid` di `analisi.md` diventa nella pagina una figura (L-129 di un progetto istanziato). Il generatore lo rende in SVG con `templates/tools/render-diagrams.mjs`, che usa `chrome-headless-shell` e non il browser del sistema, e lo incorpora come immagine `data:image/svg+xml`, con larghezza e altezza prese dal `viewBox`. Accanto conserva la fonte, nascosta, che l'estrattore rimette nel contenuto: così il giro fra testo e pagina chiude anche con i diagrammi. Il giro poi confronta ogni etichetta della fonte, nodi e archi di un flowchart, partecipanti, messaggi, note e blocchi di una sequenza, con il testo dell'SVG, e un'etichetta che manca dal disegno lo fa fallire. Un blocco recintato di un altro linguaggio, o non chiuso, fa rifiutare la pagina con il suo nome. Ogni resa resta in una cache temporanea per fonte e tema, perché ogni resa avvia un browser.
+
+Il disegno sta in un'immagine e non nel corpo della pagina perché lì il foglio del documento lo raggiungeva: Mermaid usa la classe `label`, che il foglio usa per gli occhielli, e i nodi uscivano in maiuscolo spaziato e tagliati. Nessuna prova sul testo lo vedeva, perché il testo c'era tutto: l'ha mostrato la pagina resa in immagine, che per ogni costrutto nuovo si guarda almeno una volta.
+
+Il tema dei diagrammi si dichiara nella chiave `tema_diagrammi` di `analisi-codice.json`, con il percorso di un file di configurazione di Mermaid: `theme`, `themeVariables` con i colori e il carattere del progetto e, per le sequenze, `sequence.wrap`, `width` e `noteMargin`. Mermaid misura il testo delle note più stretto di come appare, qualunque carattere si dichiari, e senza l'a capo la nota esce dal riquadro. Senza la chiave vale il tema di Mermaid.
+
+## Quando il codice cambia
+
+Un'analisi è una fotografia a un commit. `python .claude/templates/analisi-codice/tools/ricerca.py deriva <nome>` confronta le righe citate da ogni link con le stesse righe nel commit del manifesto. Ogni intervallo risulta uguale, spostato, cambiato, o sparito con il suo file. L'uscita è 1 se uno è cambiato o sparito, perché allora l'analisi descrive un codice che non c'è più. Con `--repo <cartella>` e `--verso <revisione>` il confronto si fa su un altro repository e un'altra revisione, e `--verso albero` legge i file come stanno sul disco. Un progetto che analizza sé stesso può quindi mettere fra i controlli della chiusura `deriva --tutte --repo . --verso albero`: un commit che cambia una riga citata si ferma finché l'analisi non è riletta. Quando la riga cambia di proposito, per esempio per la correzione di un difetto che l'analisi stessa ha trovato e che non può ancora citare perché il suo commit non esiste, la si dichiara in `ricerca.json` sotto `deriva_dichiarata`, con la chiave del link, `file#Lda` o `file#Lda-La`, e il motivo: la riga si stampa come dichiarata e non ferma il controllo. Una dichiarazione che non corrisponde più a una riga cambiata invece lo ferma, così che l'eccezione si tolga quando l'analisi è riportata al commit nuovo. Le prove della deriva sono in `ricerca.py autotest`, su un repository costruito per l'occasione.
+
+L’indirizzo GitHub fittizio della prova si compone a runtime: il test continua a confrontare gli stessi riferimenti, mentre il censimento delle fonti non promuove l’identità sintetica a una fonte reale. La chiusura del template verifica insieme lint degli strumenti e coerenza del registro con il suo documento generato.
+
 ## I limiti dichiarati
 
 La ricerca è testuale con confini di parola sulle estensioni `.py`, `.xml`, `.csv`, `.js` e sulle traduzioni `it.po`, quindi non trova una chiamata costruita a runtime e non risolve l'ereditarietà dei modelli. La classificazione di tipo, livello ed effetto conosce gli oggetti di Odoo; su un altro stack le occorrenze restano classificate come uso in codice, definizione o dato, mentre link, contesto e commit valgono uguali. I sorgenti si leggono da GitHub. Su Windows un repository con nomi di file non ammessi si estrae da `git archive` saltando quei file, e lo strumento lo dichiara nell'uscita.
 
 [^1]: *ORM*, Object-Relational Mapping: lo strato che traduce le scritture sui campi in istruzioni SQL.
+
+## Il tema delle pagine
+
+Senza `--tema` e senza `_notes/.tema.txt` il generatore chiede il tema a `templates/tools/tema_progetto.py`, la stessa regola di `documento-stampa`: stile dichiarato dal progetto, poi il dominio della posta dell'identità git (aziendale o personale), poi il predefinito della macchina.

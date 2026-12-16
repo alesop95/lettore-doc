@@ -2,6 +2,12 @@
 
 > Append-only, ordine cronologico inverso.
 
+## 2026-12-16 - Allineamento al template b50cbe8
+
+Passata di `allinea-dal-template.py` contro la testa del template (letta dal commit, non dall'albero di lavoro del template, dove un'altra sessione ha lavoro aperto): 29 file aggiornati da versioni storiche intatte, 5 nuovi, 1 fusi a tre vie, 0 rimosso perché tolto dal template. Fra i nuovi: il presidio dei segreti nel pre-commit, `presidio-segreti.py`, `riscrittura-storia.py`, il pacchetto documento-stampa e le correzioni di fix-typography che leggono soltanto i file visibili a git. Due conflitti comuni a tutti i progetti risolti e registrati con `--risolto`: `allinea-tutti.ps1` portato alla testa (la copia locale differiva solo per un esempio di prova riscritto dalla sanatura della storia e non leggeva le radici dal file della macchina), e `AGENTS.md` rigenerato con `codex-parita.py`. Dopo la passata: zero conflitti; resta da fare il gate dei pacchetti, perché il censimento segnala scelte mai registrate.
+
+**Template:** nessuna
+
 ## 2026-12-10 - L'export verso il sito delle competenze si rifiuta di applicare
 
 Decisione presa in my-cv (ADR-023): le pagine pubbliche di alesop95.github.io/skills si generano dalla mappa progetti-competenze del repository projects con `scripts/genera_competenze.py` del repository skills, e le evidenze estratte in automatico da questa pipeline non vanno più sul sito. `scripts/export_to_taxonomy.py` con `--apply` ora esce con codice 2 quando trova il generatore nuovo nel repository skills; il dry-run resta. La pipeline continua a servire il vault privato e la lettura delle fonti documentali, che ADR-023 chiede di finire per completezza. L'allineamento ai pacchetti del template è la voce 46 della roadmap di my-cv.

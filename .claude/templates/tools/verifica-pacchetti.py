@@ -32,8 +32,12 @@ def decisioni(project):
     return data["pacchetti"]
 
 
-def piano(project, recipes, available):
-    """Solo decisioni esplicite o dotazioni comuni autorizzate producono file da istanziare."""
+def piano(project, recipes, available, mancanti=None):
+    """Solo decisioni esplicite o dotazioni comuni autorizzate producono file da istanziare.
+
+    Con mancanti (una lista) un'origine assente dalla versione pubblicata si annota li'
+    e si salta, invece di fermare la misura dell'intero progetto (L-118, 2026-12-15).
+    """
     choices = decisioni(project)
     adopted = {name for name, item in choices.items() if item["stato"] == "adottato"}
     adopted.update(recipes.get("comuni", []))
@@ -51,6 +55,9 @@ def piano(project, recipes, available):
                 raise ValueError("una destinazione nel magazzino non è un'istanza")
             if not (project / target).resolve().is_relative_to(project.resolve()):
                 raise ValueError("destinazione collegata fuori dal progetto")
+            if source not in available and mancanti is not None:
+                mancanti.append((name, source, target))
+                continue
             if source not in available:
                 raise ValueError("origine assente dalla versione pubblicata: " + source)
             # La convenzione scripts/ già adottata si conserva, senza una seconda copia.

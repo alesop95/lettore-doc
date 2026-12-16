@@ -116,7 +116,7 @@ Codici di uscita: 0 tutto allineato o applicato, 1 qualche progetto da guardare,
 .\allinea-tutti.ps1 -Radici X:\ -Escludi nome-a -Applica
 #>
 param(
-  [string[]]$Radici = @('X:\', 'E:\'),
+  [string[]]$Radici = @(),
   [string]$Template = '',
   [switch]$Applica,
   [string[]]$Solo = @(),
@@ -151,6 +151,17 @@ foreach ($c in 'git', 'python') { if (-not (Get-Command $c -ErrorAction Silently
 if (-not $Template) { $Template = Join-Path $PSScriptRoot '..\..\..' }
 if (-not (Test-Path -LiteralPath $Template)) { Esci-Guardia "template non trovato: $Template" }
 $tpl = (Resolve-Path -LiteralPath $Template).Path.TrimEnd('\')
+# Le radici predefinite sono della macchina e non del template, che si propaga anche dove i
+# dischi sono altri: si leggono da _notes/allineamento/radici.txt del template, una per riga,
+# e senza quel file la passata si ferma invece di indovinare. Derivarle dai dischi fissi non
+# basta: un disco in piu', come una copia di riserva, entrerebbe nella scoperta e i progetti
+# copiati verrebbero allineati come veri.
+if (-not $Radici -and -not $Autotest) {
+  $fileRadici = Join-Path $tpl '_notes\allineamento\radici.txt'
+  if (-not (Test-Path -LiteralPath $fileRadici)) { Esci-Guardia "nessuna radice: passare -Radici oppure scriverle in $fileRadici, una per riga" }
+  $Radici = @(Get-Content -LiteralPath $fileRadici -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+  if (-not $Radici) { Esci-Guardia "$fileRadici non elenca nessuna radice" }
+}
 if (-not (Test-Path -LiteralPath (Join-Path $tpl '.claude\PROJECT-SYSTEM.md'))) { Esci-Guardia "$tpl non ha .claude\PROJECT-SYSTEM.md: non e il template" }
 $tplHead = Invoca-Git $tpl rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or -not $tplHead) { Esci-Guardia "$tpl non e un repository git con almeno un commit" }
@@ -162,7 +173,7 @@ if ($tplSporco.Count -gt 0) {
   $m = "il .claude del template ha $($tplSporco.Count) modifiche non committate, che non si propagherebbero: committarle prima"
   if ($Applica -and -not $ConsentiTemplateSporco) { Esci-Guardia $m } else { Write-Host "AVVISO: $m"; Write-Host '' }
 }
-# Dal 2026-10-21: il template e privato e propaga anche in progetti aziendali. Un identificativo
+# Dal 2026-10-21: il template e privato e propaga anche in progetti di lavoro. Un identificativo
 # personale nei file che propaga, o l'elenco che li nomina mancante, ferma ogni passata.
 $identita = Join-Path $tpl '.claude\templates\tools\test-identita-personali.py'
 if (Test-Path -LiteralPath $identita) {
@@ -414,7 +425,7 @@ if ($Autotest) {
   $regFinto = @{ $PSScriptRoot = 'presente'; (Join-Path $PSScriptRoot 'progetto-inglobato-xyz') = 'sparito'; 'ssh://vm-spenta/opt/x' = 'remoto' }
   $toltiFinti = Pota-Registro $regFinto
   Caso 'il registro perde la cartella sparita e tiene presenti e remoti' @((Join-Path $PSScriptRoot 'progetto-inglobato-xyz'), 2) @($toltiFinti + $regFinto.Count)
-  $elencoFinto = @{ 'ssh://vm-b' = 'host intero'; 'ssh://vm-a/opt/x' = 'progetto'; 'd:\locale' = 'locale' }
+  $elencoFinto = @{ 'ssh://vm-b' = 'host intero'; 'ssh://vm-a/opt/x' = 'progetto'; 'x:\locale' = 'locale' }
   Caso "l'host escluso copre tutti i suoi progetti" @('host intero') (In-Elenco $elencoFinto 'ssh://VM-B/home/y')
   Caso 'un progetto remoto si trova per percorso' @('progetto') (In-Elenco $elencoFinto 'ssh://vm-a/opt/x')
   Caso "un progetto nuovo su un host noto non e approvato" @($null) (In-Elenco $elencoFinto 'ssh://vm-a/opt/nuovo')
@@ -514,7 +525,7 @@ try {
   # questa passata, e lo resta in silenzio: non essendo istanziata non entra nel
   # registro, quindi nessun conteggio la nomina e nessuno si accorge che il
   # template non la raggiunge. Misurato il 2026-10-13 sulle due radici: nove
-  # progetti su nove di X:\ erano coperti, ma dodici cartelle con .claude e senza
+  # progetti su nove di una radice erano coperti, ma dodici cartelle con .claude e senza
   # PROJECT-SYSTEM.md non erano mai comparse in nessuna corsa, e una di esse
   # aveva una sessione di agente viva. Si elencano a fine corsa senza toccarle,
   # perche' inizializzarle o escluderle e' una decisione del proprietario.

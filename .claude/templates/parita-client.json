@@ -293,6 +293,61 @@
         "strumenti-condivisi",
         "codex"
       ]
+    },
+    {
+      "id": "anonymization-eccezioni",
+      "nome": "Eccezioni puntuali e riepilogo del controllo locale",
+      "claude": "CLI Python condivisa, stessi dati e controlli locali senza dipendenza dal client",
+      "codex": "La stessa CLI Python e le stesse fixture isolate",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/anonymization/tools/test_eccezioni.py"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/anonymization/tools/test_eccezioni.py"
+      ]
+    },
+    {
+      "id": "tipografia-temporanei",
+      "nome": "Prove tipografiche isolate e protezione dei modelli",
+      "claude": "CLI Python condivisa, stessi dati e controlli locali senza dipendenza dal client",
+      "codex": "La stessa CLI Python e le stesse fixture isolate",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        ".claude/templates/fix-typography/tools/test-tipografia.py"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/fix-typography/tools/test-tipografia.py"
+      ]
+    },
+    {
+      "id": "risoluzioni-pacchetti",
+      "nome": "Risoluzioni dopo il perimetro completo delle istanze",
+      "claude": "CLI Python condivisa, stessi dati e controlli locali senza dipendenza dal client",
+      "codex": "La stessa CLI Python e le stesse fixture isolate",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        ".claude/templates/tools/tests/test_package_instances.py"
+      ],
+      "prova_codex": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        ".claude/templates/tools/tests/test_package_instances.py"
+      ]
     }
   ],
   "copertura_speciale": {
@@ -364,6 +419,7 @@
     ".claude/templates/tools/lint-md-tables.py",
     ".claude/templates/tools/lint-strumenti.py",
     ".claude/templates/tools/misura-istruzioni.py",
+    ".claude/templates/tools/presidio-segreti.py",
     ".claude/templates/tools/render-diagrams.mjs",
     ".claude/templates/tools/retro-segnali.py",
     ".claude/templates/tools/riferimento.py",
@@ -371,9 +427,9 @@
     ".claude/templates/tools/riscrittura-storia.py",
     ".claude/templates/tools/stato-template.py",
     ".claude/templates/tools/stato-vulnerabilita.py",
+    ".claude/templates/tools/tema_progetto.py",
     ".claude/templates/tools/test-agenti-terminale.py",
     ".claude/templates/tools/test-documenti-personali.py",
-    ".claude/templates/tools/presidio-segreti.py",
     ".claude/templates/tools/test-identita-personali.py",
     ".claude/templates/tools/test_stato_vulnerabilita.py",
     ".claude/templates/tools/trasporto-ssh.ps1",
