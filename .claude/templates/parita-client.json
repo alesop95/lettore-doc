@@ -348,6 +348,26 @@
         "no:cacheprovider",
         ".claude/templates/tools/tests/test_package_instances.py"
       ]
+    },
+    {
+      "id": "consegne-persistenti",
+      "nome": "Consegne e incarichi indipendenti dalle sessioni",
+      "claude": "verifica-ripresa e skill riprendi leggono il registro di progetto; CLI comune per deposito, incarichi e ricevute",
+      "codex": "stessa CLI e stessa lettura tramite AGENTS e skill riprendi, indipendente dallo store di account",
+      "wrapper": false,
+      "limite": "Nessun servizio residente; fra cloni trasferimento manuale e conflitti da riconciliare. Le prove CLI non attestano una collaborazione reale già avvenuta.",
+      "prova_claude": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "consegne-persistenti",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        ".claude/templates/tools/test-parita.py",
+        "consegne-persistenti",
+        "codex"
+      ]
     }
   ],
   "copertura_speciale": {
@@ -391,7 +411,10 @@
     ".claude/templates/agenti-terminale/tools/Recupera-DaShadow.ps1": "wipe",
     ".claude/templates/agenti-terminale/tools/Riapri-Sessione.ps1": "wipe",
     ".claude/templates/agenti-terminale/tools/riserva-agenti.py": "riserva",
-    ".claude/templates/agenti-terminale/tools/Consumo-Agenti.ps1": "riserva"
+    ".claude/templates/agenti-terminale/tools/Consumo-Agenti.ps1": "riserva",
+    ".claude/templates/tools/consegne-progetto.py": "consegne-persistenti",
+    ".claude/templates/tools/test_consegne.py": "consegne-persistenti",
+    ".claude/templates/tools/test-apertura-consegne.py": "consegne-persistenti"
   },
   "strumenti_condivisi": [
     ".claude/templates/tools/cerca-pacchetto.py",

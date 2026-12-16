@@ -14,7 +14,7 @@ description: >
 
 # Lavorare su un artefatto con le applicazioni Craft, in locale
 
-Il principio è *local-first*, ed è una scelta del proprietario del 2026-10-19: quando il lavoro chiede un artefatto, si guarda prima che cosa c'è sulla macchina. Le applicazioni Craft sono tredici programmi open source, con licenza MIT o Apache-2.0 a scelta, dell'organizzazione GitHub `storytold`, e ciascuno ha accanto un binario `<app>-cli` che lavora senza finestra. Girano senza account e senza rete: PdfCraft e FigCraft lo dichiarano esplicitamente nei loro README, e per le altre nessun README lega l'uso a un accesso. I crediti a pagamento del sito getartcraft.com riguardano lo studio AI di generazione di immagini e video, che è un prodotto separato; il launcher che chiede di creare un account non è necessario, perché ogni applicazione si installa anche dai rilasci di GitHub, con l'impronta verificata. Fonti e date nel README del pacchetto `.claude/templates/craft-apps/`.
+Il principio è *local-first*, ed è una scelta del proprietario del 2026-10-19: quando il lavoro chiede un artefatto, si guarda prima che cosa c'è sulla macchina. Le applicazioni Craft sono programmi open source, con licenza MIT o Apache-2.0 a scelta, dell'organizzazione GitHub `storytold`, diciassette al 2026-12-16 più tre di terzi che il launcher distribuisce,, e ciascuno ha accanto un binario `<app>-cli` che lavora senza finestra. Girano senza account e senza rete: PdfCraft e FigCraft lo dichiarano esplicitamente nei loro README, e per le altre nessun README lega l'uso a un accesso. I crediti a pagamento del sito getartcraft.com riguardano lo studio AI di generazione di immagini e video, che è un prodotto separato; il launcher che chiede di creare un account non è necessario, perché ogni applicazione si installa anche dai rilasci di GitHub, con l'impronta verificata. Fonti e date nel README del pacchetto `.claude/templates/craft-apps/`.
 
 Serve quando il risultato è un file che oggi si produrrebbe aprendo a mano un programma di grafica, di video, di audio, di impaginazione, di ufficio o di PDF, oppure scrivendo uno script con una libreria che fa la stessa cosa. Non serve quando il file va soltanto letto come fonte: per quello valgono gli strumenti di lettura già presenti nel progetto, che costano meno.
 
@@ -26,7 +26,9 @@ Gli strumenti stanno in `.claude/templates/craft-apps/tools/`, che arriva in ogn
 python T/craft-apps.py rileva
 ```
 
-Non usa la rete: per ogni applicazione dice versione installata e percorso del binario, su Windows sotto `Program Files` o nella cartella portabile, su Linux nel tarball, in `/usr`, in `/opt`. Esce con 0 se ne trova almeno una. Se quella che serve c'è, si usa quella, e si dichiara all'utente con versione e percorso. Se manca, si passa al passo 4 e non si ripiega in silenzio su uno script o su un servizio esterno: il punto è proprio non uscire dalla macchina senza che il proprietario lo sappia.
+Non usa la rete: per ogni applicazione dice versione installata e percorso del binario, su Windows sotto `Program Files` o nella cartella portabile, su Linux nel tarball, in `/usr`, in `/opt`. Esce con 0 se ne trova almeno una, con 3 se il launcher dichiara un'app che la ricerca non trova. Se quella che serve c'è, si usa quella, e si dichiara all'utente con versione e percorso. Se manca, si passa al passo 4 e non si ripiega in silenzio su uno script o su un servizio esterno: il punto è proprio non uscire dalla macchina senza che il proprietario lo sappia.
+
+«Non installata» è un esito della ricerca, non un fatto della macchina. Dal 2026-11-30 il launcher ArtCraft ha messo DeckCraft in `Program Files\ArtCraft\<App>\`, due livelli sotto la radice, e le altre app un livello sotto; `rileva` scendeva di uno solo, usciva con 0 perché almeno un'app c'era, e per sedici giorni DeckCraft 0.20.0 è risultata assente, finché una sessione ha proposto al proprietario di riscaricarne 106 MB. Per questo `rileva` confronta ora la ricerca con il manifesto del launcher, `%LOCALAPPDATA%\ArtCraft Launcher\installed.json`: un'app che il launcher dichiara e di cui il binario non si trova dà ERRORE e uscita 3, un'app del launcher che la tabella `APPS` non conosce dà AVVISO. Davanti a quell'errore si corregge lo strumento, con una prova in `test-craft-apps.py`, e non si reinstalla né si aggira con il PATH; davanti all'avviso si dice al proprietario quali app nuove la tabella ignora. Lo stesso confronto gira all'avvio di ogni sessione, con `rileva --hook` dal `settings.json` del template e da `apertura-sessione` di `hooks-starter`: tace se tutto torna, dura meno di mezzo secondo perché non chiede le versioni, e quando parla lo fa prima di qualunque lavoro.
 
 ## Passo 2 - Nominare l'artefatto, poi l'applicazione
 
@@ -47,6 +49,12 @@ Si parte dal file e non dall'applicazione, perché la scelta sbagliata più comu
 | Fotografia raw, sviluppo non distruttivo, libreria, preset | LightCraft | `lightcraft-cli` |
 | Audio, sessioni, importazione, missaggio, esportazione | SoundCraft | `soundcraft-cli` |
 | Disegno CAD, entità, quote | CADCraft | `cadcraft-cli` |
+| Animazione vettoriale 2D | AniCraft | `anicraft-cli` |
+| Materiali procedurali | MaterialCraft | `materialcraft-cli` |
+| Texture dipinte su modelli 3D | TextureCraft | `texturecraft-cli` |
+| Studiare come funziona un programma e rifarne uno proprio | Craft Anything | `craft-anything-cli` |
+
+SolidCraft (CAD parametrico 3D), MailCraft (posta, calendario, contatti) e NoteCraft (note e quaderni) sono app di terzi che il launcher installa come «community»: `rileva` le vede, ma `craft-apps.py` non le scarica, non le aggiorna e non le collega a un agente, perché vorrebbe dire fidarsi di autori diversi da `storytold`. Si usano se il proprietario le ha installate e lo chiede.
 
 Se nessuna riga corrisponde, lo si dice invece di forzare la più vicina. Ogni binario elenca i propri comandi, con `<app>-cli commands`, e ne spiega uno, con `describe` o `--help`.
 

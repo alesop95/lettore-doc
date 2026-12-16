@@ -46,3 +46,13 @@ L'aggiornamento automatico della memoria. Una versione precedente di questa rego
 La misura presa da un percorso ignorato. Il 2026-10-28, in un progetto istanziato, un agente ha letto un archivio correttamente ignorato e ne ha scritto indirizzi di posta personali e il nome di una persona dentro il work-log versionato: il `.gitignore` ha funzionato ed è stato aggirato a mano, perché un confine di segretezza espresso sui percorsi non sopravvive alla sintesi.
 
 Il recap a campi fissi. Il caso che l'ha fatta nascere è che quel recap esisteva già, ma solo come istruzione dentro il file di ripresa, che non è versionato: un allineamento o un progetto nuovo non lo avrebbero ereditato.
+
+## Casi spostati dalla regola il 2026-12-16
+
+La regola sempre attiva era arrivata a 174 caratteri dal tetto di 15.000 dopo la sezione sulle consegne indipendenti dalla sessione. Questi casi stavano in linea nella regola; la regola conserva la prescrizione e il rimando.
+
+La decisione presa fuori dalla sessione (L-016). Il 2026-11-06, in un progetto istanziato, l'impianto di un lavoro era stato deciso in una riunione e mai scritto: il lavoro è proseguito a intuito nella direzione contraria a quella decisa. Le misure e l'esito sono nella sezione «Una decisione presa fuori dalla sessione non entra da sé» qui sopra.
+
+L'orario stimato (L-015). In un progetto istanziato un agente che lavorava a lungo scriveva nei registri l'ora che stimava, e la stima sbagliava di decine di minuti senza che niente lo segnalasse: da qui il segnaposto che lo strumento sostituisce con l'orologio del sistema.
+
+Il blocco generato riscritto alla cieca (L-010). In un progetto istanziato un controllo di allineamento che diceva soltanto «rigenerare» ha portato a riscrivere un blocco generato dentro un registro scritto a mano: 340 righe di testo autorato tolte senza errore.

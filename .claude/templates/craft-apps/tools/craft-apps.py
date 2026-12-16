@@ -34,7 +34,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from craft_apps_comune import (  # noqa: E402
     APPS, ORG, analizza_somme, architettura, canale_predefinito,
-    cartella_portatile, nome_asset, sistema, versione_installata,
+    DI_TERZI, cartella_app, cartella_portatile, confronta_launcher,
+    manifesto_launcher, nome_asset, sistema, trova_cli, versione_installata,
 )
 
 API = "https://api.github.com/repos/{org}/{repo}/releases/latest"
@@ -154,18 +155,66 @@ def cmd_rileva(args) -> int:
     sist = sistema()
     trovate = []
     righe = []
-    for app in elenco_app(args):
-        loc, dove = versione_installata(app, sist)
-        righe.append({"app": app, "nome": APPS[app][2], "versione": loc, "cli": str(dove) if dove else None})
+    elenco = list(args.app) if args.app else [a for a in APPS if a != "launcher"] + list(DI_TERZI)
+    for app in elenco:
+        if args.hook:
+            # All'avvio di sessione conta solo se il binario c'e': chiedere la
+            # versione a venti programmi costerebbe secondi a ogni apertura.
+            dove = trova_cli(app, sist)
+            loc = "presente" if dove else None
+        else:
+            loc, dove = versione_installata(app, sist)
+        righe.append({"app": app, "nome": cartella_app(app), "versione": loc,
+                      "cli": str(dove) if dove else None, "di_terzi": app in DI_TERZI})
         if loc:
             trovate.append(app)
+    # Il confronto con il manifesto del launcher trasforma "non installata" da
+    # risposta plausibile in affermazione verificata: se il launcher dice il
+    # contrario, l'errore e' dello strumento e si dice, con uscita 3.
+    manifesto = manifesto_launcher()
+    perse, ignote = ([], []) if manifesto is None else confronta_launcher(
+        {r["app"]: r["cli"] for r in righe}, manifesto)
+    perse = [a for a in perse if a in {r["app"] for r in righe}]
+    if args.hook:
+        # Hook di avvio: tace se tutto torna, e quando parla mette la cosa davanti
+        # all'agente, che la riporta. Esce sempre con zero, perche' un'app non
+        # trovata non deve impedire di aprire una sessione.
+        if perse or ignote:
+            print("=== Applicazioni Craft ===")
+            if perse:
+                print("ERRORE: il launcher ArtCraft dichiara installate %s, ma craft-apps.py non ne "
+                      "trova il binario: il launcher ha cambiato dove mette le app." % ", ".join(perse))
+            if ignote:
+                print("AVVISO: il launcher ha app che il template non conosce: %s." % ", ".join(ignote))
+            print("ISTRUZIONE PER L'AGENTE: riferiscilo all'utente all'inizio della risposta. La "
+                  "correzione va nel template, in craft_apps_comune.py con una prova in "
+                  "test-craft-apps.py; non si reinstalla niente.")
+        return 0
     if args.json:
-        print(json.dumps({"sistema": sist, "app": righe, "installate": len(trovate)}, ensure_ascii=False, indent=2))
+        print(json.dumps({"sistema": sist, "app": righe, "installate": len(trovate),
+                          "launcher": None if manifesto is None else {"perse": perse, "ignote": ignote}},
+                         ensure_ascii=False, indent=2))
     else:
         print("sistema " + sist + ", solo verifica locale, nessuna rete")
         for r in righe:
-            print("%-12s %-10s %s" % (r["app"], r["versione"] or "-", r["cli"] or "non installata"))
+            versione, stato = r["versione"] or "-", r["cli"] or "non installata"
+            if r["app"] in perse:
+                versione = manifesto.get(r["app"]) or "?"
+                stato = "INSTALLATA DAL LAUNCHER, BINARIO NON TROVATO"
+            if r["di_terzi"]:
+                stato += "  (di terzi: si gestisce dal launcher)"
+            print("%-15s %-10s %s" % (r["app"], versione, stato))
         print("\n%d applicazioni installate su %d" % (len(trovate), len(righe)))
+        if manifesto is None:
+            print("manifesto del launcher assente: 'non installata' non e' verificato")
+        if perse:
+            print("ERRORE: il launcher dichiara installate %s ma lo strumento non ne trova il binario. "
+                  "Il launcher ha cambiato il posto delle app: si corregge trova_cli in craft_apps_comune.py "
+                  "con una prova in test-craft-apps.py, non si reinstalla." % ", ".join(perse))
+        if ignote:
+            print("AVVISO: il launcher ha app che la tabella APPS non conosce: %s" % ", ".join(ignote))
+    if perse:
+        return 3
     return 0 if trovate else 1
 
 
@@ -174,14 +223,14 @@ def cmd_stato(args) -> int:
     arch = args.arch or architettura(sist)
     canale = args.canale or canale_predefinito(sist)
     print("sistema " + sist + " " + arch + ", canale " + canale)
-    print("%-12s %-12s %-12s %-8s %s" % ("app", "installata", "ultima", "peso", "esito"))
+    print("%-15s %-12s %-12s %-8s %s" % ("app", "installata", "ultima", "peso", "esito"))
     da_aggiornare, mancanti = [], []
     for app in elenco_app(args):
         loc, dove = versione_installata(app, sist)
         try:
             rel = rilascio(APPS[app][0])
         except SystemExit as e:
-            print("%-12s %-12s %-12s %-8s %s" % (app, loc or "-", "?", "-", e))
+            print("%-15s %-12s %-12s %-8s %s" % (app, loc or "-", "?", "-", e))
             continue
         tag = rel.get("tag_name", "?").lstrip("v")
         peso = peso_asset(rel, APPS[app][1], tag, sist, arch, canale)
@@ -194,7 +243,7 @@ def cmd_stato(args) -> int:
             esito = "DA AGGIORNARE"
             da_aggiornare.append(app)
         coda = ("   " + str(dove)) if (dove and args.percorsi) else ""
-        print("%-12s %-12s %-12s %-8s %s%s" % (app, loc or "-", tag, peso, esito, coda))
+        print("%-15s %-12s %-12s %-8s %s%s" % (app, loc or "-", tag, peso, esito, coda))
     if da_aggiornare:
         print("\nda aggiornare: " + " ".join(da_aggiornare))
     if mancanti:
@@ -356,8 +405,10 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="comando")
 
     pr = sub.add_parser("rileva", help="che cosa e' installato qui, senza rete")
-    pr.add_argument("app", nargs="*", choices=sorted(APPS), default=None, metavar="APP")
+    pr.add_argument("app", nargs="*", choices=sorted(set(APPS) | set(DI_TERZI)), default=None, metavar="APP")
     pr.add_argument("--json", action="store_true")
+    pr.add_argument("--hook", action="store_true",
+                    help="per l'avvio di sessione: senza versioni, tace se tutto torna, esce sempre con zero")
     pr.set_defaults(func=cmd_rileva)
 
     ps = sub.add_parser("stato", help="versione installata contro ultimo rilascio")

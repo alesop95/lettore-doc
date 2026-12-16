@@ -909,6 +909,30 @@ def self_test():
     return 1 if falliti else 0
 
 
+
+def segnala_consegne(radice=None):
+    """Le consegne sono del progetto, non della sessione che le ha prodotte."""
+    base = Path(radice or ".").resolve()
+    candidati = [Path(__file__).with_name("consegne-progetto.py"), base / ".claude/templates/tools/consegne-progetto.py"]
+    helper = next((p for p in candidati if p.is_file()), None)
+    if helper is None:
+        if (base / ".claude/memory/consegne").exists():
+            print("consegne: helper mancante, registro non verificato")
+            return True
+        return False
+    try:
+        spec = importlib.util.spec_from_file_location("consegne_progetto", helper)
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        righe, pendenti = modulo.opening(base)
+        for riga in righe:
+            print(riga)
+        return pendenti
+    except Exception as exc:
+        print("consegne: controllo non eseguito (%s)" % type(exc).__name__)
+        return True
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--registra", action="store_true",
@@ -927,6 +951,7 @@ def main():
         return self_test()
 
     if a.dopo_azzeramento:
+        segnala_consegne(a.radice)
         testo = dopo_azzeramento(a.radice, a.sorgente if a.sorgente is not None else sorgente_da_stdin())
         if testo:
             sys.stdout.write(testo)
@@ -934,6 +959,8 @@ def main():
 
     if a.hook:
         a.breve = True
+
+    consegne_pendenti = segnala_consegne(a.radice) if not a.registra else False
 
     if not a.registra:
         base = Path(a.radice or ".").resolve()
@@ -962,7 +989,7 @@ def main():
                 print("ripresa: %d divergenze fra il file di ripresa e lo stato reale" % len(divergenze))
             else:
                 print("ripresa: il file di ripresa descrive lo stato corrente")
-            return 1 if divergenze else 0
+            return 1 if divergenze or consegne_pendenti else 0
 
         if divergenze:
             print("Fra l'ultima registrazione e adesso è successo qualcosa che il file di")
@@ -981,7 +1008,7 @@ def main():
         print("Questo controllo legge fatti di git e non giudizi: non sa se il lavoro fatto fosse")
         print("giusto, e soprattutto non sa se una decisione presa a voce sia stata scritta, che")
         print("è il buco che la regola sulla persistenza previene a monte invece di rilevare qui.")
-        return 1 if divergenze else 0
+        return 1 if divergenze or consegne_pendenti else 0
     except Errore as e:
         sys.stderr.write(str(e) + "\n")
         return 2

@@ -9,6 +9,7 @@ di due installazioni diverse senza che nulla lo segnali.
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import re
@@ -37,10 +38,32 @@ APPS = {
     "deckcraft":   ("deckcraft",      "deckcraft",         "DeckCraft"),
     "cadcraft":    ("cadcraft",       "cadcraft",          "CADCraft"),
     "gridcraft":   ("gridcraft",      "gridcraft",         "GridCraft"),
+    # Le quattro ufficiali arrivate dopo il 2026-10-19, entrate il 2026-12-16 quando il
+    # confronto con il manifesto del launcher le ha segnalate: il catalogo del launcher
+    # le pubblica sotto `storytold` come le altre, e ciascuna ha il proprio `-cli`.
+    "anicraft":       ("anicraft",       "anicraft",       "AniCraft"),
+    "craft-anything": ("craft-anything", "craft-anything", "Craft Anything"),
+    "materialcraft":  ("materialcraft",  "materialcraft",  "MaterialCraft"),
+    "texturecraft":   ("texturecraft",   "texturecraft",   "TextureCraft"),
     "launcher":    ("craft-launcher", "artcraft-launcher", "ArtCraft Launcher"),
 }
 
+# App di terzi che il launcher installa come "community", ciascuna da un'organizzazione
+# GitHub diversa da `storytold`: nome -> (owner/repo, cartella di installazione).
+# Le vede soltanto `rileva`, perche' una sessione sappia che ci sono; installarle,
+# aggiornarle o collegarle a un agente da qui vorrebbe dire fidarsi di altri autori,
+# e quella scelta resta al proprietario e al launcher.
+DI_TERZI = {
+    "solidcraft": ("tangency-labs/solidcraft",   "SolidCraft"),
+    "mailcraft":  ("UCSLabs/mailcraft",          "MailCraft"),
+    "notecraft":  ("AlienTechSoftware/notecraft", "NoteCraft"),
+}
+
 SENZA_CLI = {"launcher"}
+
+
+def cartella_app(app: str) -> str:
+    return APPS[app][2] if app in APPS else DI_TERZI[app][1]
 
 
 def sistema() -> str:
@@ -167,21 +190,78 @@ def trova_cli(app: str, sist: str):
     for radice in radici_installazione(sist):
         if not radice.is_dir():
             continue
-        for cand in (radice / APPS[app][2] / nome,
-                     radice / APPS[app][2] / "bin" / nome,
+        for cand in (radice / cartella_app(app) / nome,
+                     radice / cartella_app(app) / "bin" / nome,
                      radice / nome,
                      radice / "bin" / nome):
             if cand.is_file():
                 return cand
-        try:
-            for voce in radice.iterdir():
-                if not voce.is_dir():
-                    continue
+        trovato = _cerca_sotto(radice, nome, profondita=2)
+        if trovato:
+            return trovato
+    return None
+
+
+def manifesto_launcher():
+    """Le app che il launcher ArtCraft dichiara installate, {nome: versione}; None senza manifesto.
+
+    E' la fonte di verita' che la ricerca per cartelle non ha: il launcher sa che
+    cosa ha installato anche quando cambia il posto in cui lo mette. Dal
+    2026-11-30 ha messo DeckCraft e AniCraft in `Program Files\\ArtCraft\\<App>\\` e le
+    altre in `Program Files\\<App>\\`, e per sedici giorni `rileva` ha dato DeckCraft
+    per assente senza che niente lo contraddicesse.
+    """
+    env = os.environ.get("CRAFT_LAUNCHER_MANIFESTO")
+    file = Path(env) if env else (
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ArtCraft Launcher" / "installed.json")
+    try:
+        dati = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    app = {}
+    for sezione in ("releases", "apps"):
+        voci = dati.get(sezione) if isinstance(dati, dict) else None
+        if isinstance(voci, dict):
+            for nome, info in voci.items():
+                app[nome.lower()] = info.get("version") if isinstance(info, dict) else None
+    return app
+
+
+def confronta_launcher(trovate: dict, manifesto: dict) -> tuple:
+    """(dichiarate dal launcher ma senza binario trovato, sconosciute alla tabella APPS).
+
+    La prima lista e' un errore dello strumento, non della macchina: l'app c'e' e
+    la ricerca non la vede. La seconda dice che la suite e' cresciuta e la tabella
+    no, come il 2026-10-19 con FigCraft e il 2026-12-16 con sette app nuove.
+    """
+    note = set(APPS) | set(DI_TERZI)
+    perse = sorted(a for a in manifesto if a in note and a not in SENZA_CLI and not trovate.get(a))
+    ignote = sorted(a for a in manifesto if a not in note and a != "artcraft-launcher")
+    return perse, ignote
+
+
+def _cerca_sotto(radice: Path, nome: str, profondita: int):
+    """Il binario nelle sottocartelle di `radice`, un livello alla volta.
+
+    Il secondo livello serve al launcher ArtCraft, che installa ogni app in
+    `<radice>/ArtCraft/<App>/`: con un livello solo `rileva` la dava per assente
+    e `stato` proponeva di riscaricarla. Si scende per livelli, cosi' un binario
+    piu' vicino alla radice vince su una copia piu' in fondo.
+    """
+    livello = [radice]
+    for _ in range(profondita):
+        prossimo = []
+        for cartella in livello:
+            try:
+                voci = [v for v in cartella.iterdir() if v.is_dir()]
+            except (PermissionError, OSError):
+                continue
+            for voce in voci:
                 for cand in (voce / nome, voce / "bin" / nome):
                     if cand.is_file():
                         return cand
-        except (PermissionError, OSError):
-            continue
+            prossimo.extend(voci)
+        livello = prossimo
     return None
 
 

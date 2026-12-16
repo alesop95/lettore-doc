@@ -83,6 +83,17 @@ if (-not $strumento) {
     }
 }
 
+# Dal 2026-12-16: le applicazioni Craft sono un fatto della macchina, non del progetto, e il
+# launcher le sposta quando si aggiorna. Il 2026-11-30 ha messo DeckCraft dove craft-apps.py
+# non guardava, e per sedici giorni nessuna sessione se n'e' accorta. `rileva --hook` confronta
+# la ricerca con il manifesto del launcher e tace se tutto torna; qui si mostra solo cio' che dice.
+$craft = @("tools\craft-apps.py", ".claude\templates\craft-apps\tools\craft-apps.py") |
+    ForEach-Object { Join-Path $radice $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($craft) {
+    $avvisoCraft = & python $craft rileva --hook 2>$null
+    if ($avvisoCraft) { Write-Output ""; $avvisoCraft | ForEach-Object { Write-Output $_ } }
+}
+
 Write-Output ""
 Write-Output "ISTRUZIONE PER L'AGENTE: come secondo atto della sessione invoca la skill"
 Write-Output "sync-context, per misurare il drift fra le schede di .claude/context/ e il codice."

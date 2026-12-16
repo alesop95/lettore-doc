@@ -222,6 +222,75 @@ def prove_canale_e_tarball() -> None:
             else:
                 os.environ["CRAFT_APPS_HOME"] = vecchio
 
+    # Il launcher ArtCraft installa ogni app in `<radice>/ArtCraft/<App>/`, due livelli
+    # sotto la radice: cercando un livello solo, `rileva` dava per assente un'app
+    # installata e proponeva di riscaricarla (2026-12-16, DeckCraft 0.20.0).
+    with tempfile.TemporaryDirectory() as tmp:
+        casa = Path(tmp)
+        annidata = casa / "ArtCraft" / "DeckCraft"
+        annidata.mkdir(parents=True)
+        (annidata / "deckcraft-cli").write_text("#!/bin/sh\n", encoding="utf-8")
+        vecchio = os.environ.get("CRAFT_APPS_HOME")
+        os.environ["CRAFT_APPS_HOME"] = str(casa)
+        try:
+            trovato = craft_apps_comune.trova_cli("deckcraft", "linux")
+            prova("launcher: il CLI sotto <radice>/ArtCraft/<App>/ viene trovato",
+                  trovato is not None and trovato.parent == annidata, str(trovato))
+        finally:
+            if vecchio is None:
+                os.environ.pop("CRAFT_APPS_HOME", None)
+            else:
+                os.environ["CRAFT_APPS_HOME"] = vecchio
+
+    # Il manifesto del launcher e' la fonte di verita': un'app che dichiara
+    # installata e di cui la ricerca non trova il binario e' un errore dello
+    # strumento, da dire, non una "non installata" da proporre di riscaricare.
+    with tempfile.TemporaryDirectory() as tmp:
+        manifesto = Path(tmp) / "installed.json"
+        manifesto.write_text(json.dumps({"apps": {}, "releases": {
+            "deckcraft": {"version": "0.20.0"}, "wordcraft": {"version": "0.21.0"},
+            "futuracraft": {"version": "0.1.0"}}}), encoding="utf-8")
+        vecchio = os.environ.get("CRAFT_LAUNCHER_MANIFESTO")
+        os.environ["CRAFT_LAUNCHER_MANIFESTO"] = str(manifesto)
+        try:
+            letto = craft_apps_comune.manifesto_launcher()
+            prova("manifesto: letto con le versioni", letto == {
+                "deckcraft": "0.20.0", "wordcraft": "0.21.0", "futuracraft": "0.1.0"}, str(letto))
+            perse, ignote = craft_apps_comune.confronta_launcher(
+                {"deckcraft": None, "wordcraft": "C:/x/wordcraft-cli.exe"}, letto)
+            prova("manifesto: dichiarata e non trovata e' un errore", perse == ["deckcraft"], str(perse))
+            prova("manifesto: un'app che la tabella non conosce viene segnalata", ignote == ["futuracraft"], str(ignote))
+            os.environ["CRAFT_LAUNCHER_MANIFESTO"] = str(Path(tmp) / "assente.json")
+            prova("manifesto: assente vuol dire nessun confronto, non nessun errore",
+                  craft_apps_comune.manifesto_launcher() is None)
+        finally:
+            if vecchio is None:
+                os.environ.pop("CRAFT_LAUNCHER_MANIFESTO", None)
+            else:
+                os.environ["CRAFT_LAUNCHER_MANIFESTO"] = vecchio
+        prova("di terzi: trovate non danno avviso",
+              craft_apps_comune.confronta_launcher({"solidcraft": "C:/x/solidcraft-cli.exe"},
+                                                   {"solidcraft": "0.66.0"}) == ([], []))
+        prova("di terzi: dichiarate e non trovate danno errore come le altre",
+              craft_apps_comune.confronta_launcher({}, {"solidcraft": "0.66.0"}) == (["solidcraft"], []))
+
+        # L'hook di avvio: muto quando il manifesto non porta sorprese, parlante
+        # quando ne porta, e in entrambi i casi uscita zero. Il manifesto dichiara
+        # solo app che nessuna macchina ha, cosi' la prova non dipende da questa.
+        strumento = str(Path(__file__).resolve().parent / "craft-apps.py")
+        for nome, contenuto, deve_parlare in (
+                ("vuoto", {"apps": {}, "releases": {}}, False),
+                ("ignota", {"releases": {"futuracraft": {"version": "0.1.0"}}}, True)):
+            file = Path(tmp) / (nome + ".json")
+            file.write_text(json.dumps(contenuto), encoding="utf-8")
+            esito = subprocess.run([sys.executable, strumento, "rileva", "--hook"],
+                                   capture_output=True, text=True, encoding="utf-8",
+                                   env=dict(os.environ, CRAFT_LAUNCHER_MANIFESTO=str(file)))
+            parla = "futuracraft" in esito.stdout and "ISTRUZIONE PER L'AGENTE" in esito.stdout
+            prova("hook: manifesto %s, %s, uscita zero" % (nome, "parla" if deve_parlare else "tace"),
+                  esito.returncode == 0 and (parla if deve_parlare else esito.stdout.strip() == ""),
+                  esito.stdout + esito.stderr)
+
 
 def prove_dal_vivo() -> None:
     sist = sistema()

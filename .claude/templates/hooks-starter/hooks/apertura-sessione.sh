@@ -92,6 +92,20 @@ else
     fi
 fi
 
+# Dal 2026-12-16: le applicazioni Craft sono un fatto della macchina, non del progetto, e il
+# launcher le sposta quando si aggiorna. Il 2026-11-30 ha messo DeckCraft dove craft-apps.py
+# non guardava, e per sedici giorni nessuna sessione se n'e' accorta. `rileva --hook` confronta
+# la ricerca con il manifesto del launcher e tace se tutto torna; qui si mostra solo cio' che dice.
+if [ -n "$PY" ]; then
+    for craft in "$RADICE/tools/craft-apps.py" "$RADICE/.claude/templates/craft-apps/tools/craft-apps.py"; do
+        if [ -f "$craft" ]; then
+            AVVISO_CRAFT="$("$PY" "$craft" rileva --hook 2>/dev/null)"
+            if [ -n "$AVVISO_CRAFT" ]; then echo ""; printf '%s\n' "$AVVISO_CRAFT"; fi
+            break
+        fi
+    done
+fi
+
 echo ""
 echo "ISTRUZIONE PER L'AGENTE: come secondo atto della sessione invoca la skill"
 echo "sync-context, per misurare il drift fra le schede di .claude/context/ e il codice."
